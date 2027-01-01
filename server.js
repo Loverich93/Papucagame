@@ -5,11 +5,16 @@ const db=new DatabaseSync(path.join(DATA,'papuca.db'));
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS spieler(id TEXT PRIMARY KEY,name TEXT NOT NULL,endlos INTEGER NOT NULL DEFAULT 0,levels INTEGER NOT NULL DEFAULT 0,am TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS i1 ON spieler(endlos DESC);CREATE INDEX IF NOT EXISTS i2 ON spieler(levels DESC);
-CREATE TABLE IF NOT EXISTS zahlen(tag TEXT,e TEXT,lv INTEGER,diff INTEGER,n INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(tag,e,lv,diff));`);
+CREATE TABLE IF NOT EXISTS zahlen(tag TEXT,e TEXT,lv INTEGER,diff INTEGER,n INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(tag,e,lv,diff));
+CREATE TABLE IF NOT EXISTS tage(tag TEXT,id TEXT,p INTEGER NOT NULL,am TEXT NOT NULL,PRIMARY KEY(tag,id));`);
+if(!db.prepare('PRAGMA table_info(spieler)').all().some(c=>c.name=='land'))db.exec("ALTER TABLE spieler ADD COLUMN land TEXT NOT NULL DEFAULT ''");
+const LAND=new Set(['','BA','DE','XK','HR','ME','MK','AT','CH','RS','SI','XX']);
+const tag=(ms=Date.now())=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}); // Tagesrunde wechselt um Mitternacht Schweizer Zeit
 const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1']);
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
 const BAD=/hitler|nazi|nigg|faggot|hurensohn|fotze|kurva|kurac|picka|pička|jebem|jebi|porn|fuck|siegheil/i;
 const APPS=new Set(['capacitor://localhost']); // die iOS-App
+const putz=()=>db.prepare('DELETE FROM tage WHERE tag<?').run(tag(Date.now()-30*864e5));putz();setInterval(putz,864e5).unref();
 const hits=new Map();setInterval(()=>hits.clear(),60000).unref();
 const limit=(q,k,m)=>{const ip=q.headers['x-real-ip']||q.socket.remoteAddress,a=k+ip,n=(hits.get(a)||0)+1;hits.set(a,n);return n>m};
 const json=(r,c,o)=>{r.writeHead(c,{'content-type':'application/json','cache-control':'no-store'});r.end(JSON.stringify(o))};
@@ -17,15 +22,19 @@ const body=q=>new Promise((ok,no)=>{let s='';q.on('data',d=>{s+=d;if(s.length>20
 const who=q=>{const i=String(q.headers['x-id']||'');return/^[0-9a-f-]{32,36}$/i.test(i)?crypto.createHash('sha256').update(i).digest('hex'):null};
 const int=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;
 async function api(q,r,u){const id=who(q);
-  if(u.pathname=='/api/top'&&q.method=='GET'){const m=u.searchParams.get('m')=='levels'?'levels':'endlos';
-    const top=db.prepare(`SELECT id,name,${m} score FROM spieler WHERE ${m}>0 ORDER BY ${m} DESC,am LIMIT 20`).all().map((p,i)=>({rank:i+1,name:p.name,score:p.score,me:p.id===id}));
-    const p=id&&db.prepare(`SELECT name,${m} score,am FROM spieler WHERE id=?`).get(id);
-    const me=p&&p.score>0?{rank:db.prepare(`SELECT COUNT(*) n FROM spieler WHERE ${m}>? OR (${m}=? AND am<?)`).get(p.score,p.score,p.am).n+1,name:p.name,score:p.score,me:true}:null;return json(r,200,{top,me})}
+  if(u.pathname=='/api/top'&&q.method=='GET'){if(u.searchParams.get('m')=='heute'){const t=tag(),a=db.prepare('SELECT t.id,name,land,p score FROM tage t JOIN spieler s ON s.id=t.id WHERE tag=? ORDER BY p DESC,t.am').all(t),pub=(p,i)=>({rank:i+1,name:p.name,land:p.land,score:p.score,me:p.id===id}),k=a.findIndex(p=>p.id===id);
+      return json(r,200,{top:a.slice(0,20).map(pub),me:k<0?null:pub(a[k],k),n:a.length})}
+    const m=u.searchParams.get('m')=='levels'?'levels':'endlos';
+    const top=db.prepare(`SELECT id,name,land,${m} score FROM spieler WHERE ${m}>0 ORDER BY ${m} DESC,am LIMIT 20`).all().map((p,i)=>({rank:i+1,name:p.name,land:p.land,score:p.score,me:p.id===id}));
+    const p=id&&db.prepare(`SELECT name,land,${m} score,am FROM spieler WHERE id=?`).get(id);
+    const me=p&&p.score>0?{rank:db.prepare(`SELECT COUNT(*) n FROM spieler WHERE ${m}>? OR (${m}=? AND am<?)`).get(p.score,p.score,p.am).n+1,name:p.name,land:p.land,score:p.score,me:true}:null;return json(r,200,{top,me})}
   if(u.pathname=='/api/score'&&q.method=='POST'){if(!id)return json(r,400,{});if(limit(q,'s',40))return json(r,429,{});const b=await body(q);
     const name=String(b.name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);
     if(name.length<2||!int(b.endlos,MAX.endlos)||!int(b.levels,MAX.levels))return json(r,400,{});
-    db.prepare(`INSERT INTO spieler VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,am=CASE WHEN excluded.endlos>endlos OR excluded.levels>levels THEN excluded.am ELSE am END,endlos=MAX(endlos,excluded.endlos),levels=MAX(levels,excluded.levels)`).run(id,BAD.test(name.replace(/[ ._-]/g,''))?'Finkenfan':name,b.endlos,b.levels,new Date().toISOString());return json(r,200,{ok:1})}
-  if(u.pathname=='/api/me'&&q.method=='DELETE'){if(!id)return json(r,400,{});db.prepare('DELETE FROM spieler WHERE id=?').run(id);return json(r,200,{ok:1})}
+    db.prepare(`INSERT INTO spieler(id,name,endlos,levels,am) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,am=CASE WHEN excluded.endlos>endlos OR excluded.levels>levels THEN excluded.am ELSE am END,endlos=MAX(endlos,excluded.endlos),levels=MAX(levels,excluded.levels)`).run(id,BAD.test(name.replace(/[ ._-]/g,''))?'Finkenfan':name,b.endlos,b.levels,new Date().toISOString());
+    if(typeof b.land=='string'&&LAND.has(b.land))db.prepare('UPDATE spieler SET land=? WHERE id=?').run(b.land,id);
+    const t=b.tag;if(t&&int(t.p,1e5)&&t.p>0&&(t.d===tag()||t.d===tag(Date.now()-3e5)))db.prepare('INSERT INTO tage VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET am=CASE WHEN excluded.p>p THEN excluded.am ELSE am END,p=MAX(p,excluded.p)').run(t.d,id,t.p,new Date().toISOString());return json(r,200,{ok:1})}
+  if(u.pathname=='/api/me'&&q.method=='DELETE'){if(!id)return json(r,400,{});db.prepare('DELETE FROM spieler WHERE id=?').run(id);db.prepare('DELETE FROM tage WHERE id=?').run(id);return json(r,200,{ok:1})}
   if(u.pathname=='/api/ev'&&q.method=='POST'){if(limit(q,'e',120))return json(r,429,{});const b=await body(q);if(!EV.has(b.e)||!int(b.lv,20)||!int(b.diff,2))return json(r,400,{});
     db.prepare('INSERT INTO zahlen VALUES(?,?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1').run(new Date().toISOString().slice(0,10),b.e,b.lv,b.diff);return json(r,200,{ok:1})}
   if(u.pathname=='/api/zahlen'&&KEY&&u.searchParams.get('key')===KEY)return json(r,200,db.prepare('SELECT * FROM zahlen ORDER BY tag DESC,e,lv,diff').all());
