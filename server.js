@@ -1,4 +1,4 @@
-// Papuča! Web-App: liefert das Spiel aus und führt die Rangliste. Keine Abhängigkeiten, Node 22.5+.
+// Mamageddon Web-App: liefert das Spiel aus und führt die Rangliste. Keine Abhängigkeiten, Node 22.5+.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),{DatabaseSync}=require('node:sqlite');
 const PORT=process.env.PORT||3000,DATA=process.env.DATA_DIR||__dirname,KEY=process.env.ADMIN_KEY||'',PUB=path.join(__dirname,'public');
 const db=new DatabaseSync(path.join(DATA,'papuca.db'));
@@ -36,4 +36,4 @@ http.createServer(async(q,r)=>{r.setHeader('x-content-type-options','nosniff');r
     if(!f.startsWith(PUB+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return r.end('Nicht gefunden')}
     const e=path.extname(f);r.writeHead(200,{'content-type':TYPES[e]||'application/octet-stream','cache-control':e=='.woff2'||e=='.png'?'public, max-age=604800':'no-cache'});q.method=='HEAD'?r.end():fs.createReadStream(f).pipe(r)}
   catch(e){if(!r.headersSent)json(r,typeof e=='number'?e:e instanceof URIError?400:500,{});if(typeof e!='number')console.error(e)}
-}).listen(PORT,()=>console.log('Papuča! läuft auf Port '+PORT));
+}).listen(PORT,()=>console.log('Mamageddon läuft auf Port '+PORT));

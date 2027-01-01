@@ -2,12 +2,12 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<title>Papuča! Mama wirft</title>
+<title>Mamageddon</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="description" content="Wirf als Mama Finken auf die hungrige Verwandtschaft. Gratis im Browser.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Papuča!"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#123f45">
-<meta property="og:title" content="Papuča! Mama wirft"><meta property="og:description" content="Die Verwandtschaft klaut das Buffet. Mama hat Finken."><meta property="og:image" content="/og.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mamageddon"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#123f45">
+<meta property="og:title" content="Mamageddon"><meta property="og:description" content="Die Verwandtschaft klaut das Buffet. Mama hat Finken."><meta property="og:image" content="/og.png">
 <script>self.PAPUCA_API='/api';if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <style>
 @font-face{font-family:'Titan One';font-weight:400;font-display:swap;src:url(titan-one-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
@@ -48,7 +48,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #bar button:disabled{opacity:.42}
 .over{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;pointer-events:none}
 .card{pointer-events:auto;background:var(--paper);border-radius:24px;padding:18px 18px 16px;max-width:430px;width:100%;margin:0 auto;max-height:100%;overflow:auto}
-h1{font-size:46px;line-height:1;margin:0;color:var(--plum)}
+h1{font-size:clamp(34px,10.800vw,46px);line-height:1;margin:0;color:var(--plum)}
 h2{font-size:28px;line-height:1.05;margin:0;color:var(--plum)}
 .card p{margin:6px 0 10px}
 ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px;font-size:15px;line-height:1.35}
@@ -57,11 +57,12 @@ li b{font-weight:900;color:var(--plum)}
 .go:active{transform:translateY(4px);box-shadow:0 1px 0 #d99a12}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .row.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.s{min-height:48px;border-radius:14px;background:#ffe0d2;padding:6px;font-size:17px}
+.s{min-height:48px;border-radius:14px;background:#ffe0d2;padding:6px 3px;font-size:clamp(13px,4.200vw,17px)}
 .s:active,.tile:active{background:#ffcdb8}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#ffe0d2;border-radius:16px;padding:4px;margin:10px 0 12px}
-.seg button{min-height:44px;border-radius:12px;background:none;font-size:16px;padding:2px}
+.seg button{min-height:44px;border-radius:12px;background:none;font-size:clamp(12.500px,3.900vw,16px);padding:2px}
 .seg button[aria-pressed=true]{background:var(--plum);color:#fff}
+.card .sub{margin:2px 0 0;font-size:16px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .top .s{flex:none;padding:6px 16px}
 #lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -102,7 +103,7 @@ li b{font-weight:900;color:var(--plum)}
   </div>
   <div id="bar" hidden></div>
   <section class="over" id="start"><div class="card">
-    <h1>Papuča!</h1>
+    <h1>Mamageddon</h1><p class="sub">Achtung, fliegende Finken!</p>
     <div class="seg" id="dA" role="group" aria-label="Schwierigkeit"></div>
     <form class="nm" id="n1"><input id="nick1" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Spitzname (freiwillig)" aria-label="Spitzname für die Rangliste"><button class="s">OK</button></form>
     <div class="as" id="as" hidden><span>Du spielst als <b id="asN"></b></span><button class="s" id="asB">Ändern</button></div>
@@ -573,7 +574,7 @@ async function board(){$('tE').setAttribute('aria-pressed',which=='endlos');$('t
   try{await send();const d=await call('/top?m='+w);if(w!=which)return;rows(d.top);if(d.me&&!d.top.some(q=>q.me))$('list').append(...(()=>{const old=[...$('list').children];rows([d.me]);const m=[...$('list').children];$('list').replaceChildren(...old);return m})());
     note(T.name?(mine?'':'Spiel eine Runde, dann erscheinst du hier.'):'Mit einem Spitznamen machst du mit. Name und Punkte sind für alle sichtbar.');if(!d.top.length&&T.name&&!mine)note('Noch niemand da. Hol dir Platz 1!')}
   catch{note('Keine Verbindung. Deine Punkte werden später übertragen.')}}
-function share(){const t=S.endless?`Ich habe als Mama ${fmt(S.pts)} Punkte im Endlos-Modus geholt. Schaffst du mehr?`:S.win?`Ich habe Level ${S.i+1} bei Papuča! mit ${fmt(S.pts)} Punkten geschafft. Schaffst du mehr?`:`Onkel & Co. haben mir bei Papuča! das Buffet leergefressen. Hilf Mama!`,url=API?location.origin:'',done=m=>$('e2').textContent=m;
+function share(){const t=S.endless?`Ich habe als Mama ${fmt(S.pts)} Punkte im Endlos-Modus geholt. Schaffst du mehr?`:S.win?`Ich habe Level ${S.i+1} bei Mamageddon mit ${fmt(S.pts)} Punkten geschafft. Schaffst du mehr?`:`Onkel & Co. haben mir bei Mamageddon das Buffet leergefressen. Hilf Mama!`,url=API?location.origin:'',done=m=>$('e2').textContent=m;
   const copy=()=>navigator.clipboard.writeText((t+' '+url).trim()).then(()=>done('Kopiert'),()=>done('Geht nicht'));if(API&&navigator.share)navigator.share({text:t,url}).catch(e=>{if(e.name!='AbortError')copy()});else copy()}
 const thief=e=>!KIN[e.k].safe&&!KIN[e.k].bonus;
 function hud(){const l=L(),b=S.ents.find(e=>e.k=='stipe');$('lvl').textContent=S.endless?'Endlos':'Level '+(S.i+1);$('left').textContent=S.endless?S.hits:l.goal=='kurve'?Math.max(0,l.n8-S.got):l.boss?(b?Math.max(0,b.hp):0):S.left+S.ents.filter(e=>thief(e)&&!e.hit).length;$('leftn').textContent=S.endless?'Treffer':l.goal=='kurve'?'Kurven':l.boss?'Stipe':l.kafana?'Familie':'Diebe';

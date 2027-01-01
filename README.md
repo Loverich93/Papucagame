@@ -1,4 +1,4 @@
-# Papuča! Web-App
+# Mamageddon Web-App
 
 Start: `node server.js` (Node 22.13 oder neuer, keine Abhängigkeiten)
 
