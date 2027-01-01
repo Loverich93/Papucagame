@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS tage(tag TEXT,id TEXT,p INTEGER NOT NULL,am TEXT NOT 
 if(!db.prepare('PRAGMA table_info(spieler)').all().some(c=>c.name=='land'))db.exec("ALTER TABLE spieler ADD COLUMN land TEXT NOT NULL DEFAULT ''");
 const LAND=new Set(['','BA','DE','XK','HR','ME','MK','AT','CH','RS','SI','XX']);
 const tag=(ms=Date.now())=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}); // Tagesrunde wechselt um Mitternacht Schweizer Zeit
-const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1']);
+const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1','kauf']);
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
 const BAD=/hitler|nazi|nigg|faggot|hurensohn|fotze|kurva|kurac|picka|pička|jebem|jebi|porn|fuck|siegheil/i;
 const APPS=new Set(['capacitor://localhost']); // die iOS-App
