@@ -6,7 +6,7 @@ db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS spieler(id TEXT PRIMARY KEY,name TEXT NOT NULL,endlos INTEGER NOT NULL DEFAULT 0,levels INTEGER NOT NULL DEFAULT 0,am TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS i1 ON spieler(endlos DESC);CREATE INDEX IF NOT EXISTS i2 ON spieler(levels DESC);
 CREATE TABLE IF NOT EXISTS zahlen(tag TEXT,e TEXT,lv INTEGER,diff INTEGER,n INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(tag,e,lv,diff));`);
-const MAX={endlos:2e6,levels:9e5},EV=new Set(['start','win','lose','neu','tag1']);
+const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1']);
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
 const BAD=/hitler|nazi|nigg|faggot|hurensohn|fotze|kurva|kurac|picka|pička|jebem|jebi|porn|fuck|siegheil/i;
 const hits=new Map();setInterval(()=>hits.clear(),60000).unref();
@@ -25,7 +25,7 @@ async function api(q,r,u){const id=who(q);
     if(name.length<2||!int(b.endlos,MAX.endlos)||!int(b.levels,MAX.levels))return json(r,400,{});
     db.prepare(`INSERT INTO spieler VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,am=CASE WHEN excluded.endlos>endlos OR excluded.levels>levels THEN excluded.am ELSE am END,endlos=MAX(endlos,excluded.endlos),levels=MAX(levels,excluded.levels)`).run(id,BAD.test(name.replace(/[ ._-]/g,''))?'Finkenfan':name,b.endlos,b.levels,new Date().toISOString());return json(r,200,{ok:1})}
   if(u.pathname=='/api/me'&&q.method=='DELETE'){if(!id)return json(r,400,{});db.prepare('DELETE FROM spieler WHERE id=?').run(id);return json(r,200,{ok:1})}
-  if(u.pathname=='/api/ev'&&q.method=='POST'){if(limit(q,'e',120))return json(r,429,{});const b=await body(q);if(!EV.has(b.e)||!int(b.lv,15)||!int(b.diff,2))return json(r,400,{});
+  if(u.pathname=='/api/ev'&&q.method=='POST'){if(limit(q,'e',120))return json(r,429,{});const b=await body(q);if(!EV.has(b.e)||!int(b.lv,20)||!int(b.diff,2))return json(r,400,{});
     db.prepare('INSERT INTO zahlen VALUES(?,?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1').run(new Date().toISOString().slice(0,10),b.e,b.lv,b.diff);return json(r,200,{ok:1})}
   if(u.pathname=='/api/zahlen'&&KEY&&u.searchParams.get('key')===KEY)return json(r,200,db.prepare('SELECT * FROM zahlen ORDER BY tag DESC,e,lv,diff').all());
   json(r,404,{})}
