@@ -139,12 +139,14 @@ li b{font-weight:900;color:var(--plum)}
     <div class="seg" id="tabs" ><button id="tH" aria-pressed="true">Heute</button><button id="tE" aria-pressed="false">Endlos</button><button id="tL" aria-pressed="false">Levels</button></div>
     <ul id="list"></ul>
     <p class="note" id="bn"></p>
+    <button class="s day" id="gc" hidden>Game Center öffnen</button>
     <form class="nm" id="nm"><input id="nick" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Spitzname" aria-label="Spitzname"><button class="s">Mitmachen</button></form>
     <div class="row two" id="me" hidden><button class="s" id="ren">Name ändern</button><button class="s" id="del">Mich löschen</button></div>
   </div></section>
   <section class="over" id="privacy" hidden><div class="card"><div class="top"><h2>Datenschutz</h2><button class="s" data-go="start">Zurück</button></div>
     <p><b>Auf deinem Gerät:</b> Spielstand, Sterne, Münzen, Designs, Einstellungen und dein Spitzname.</p>
     <p><b>Auf unserem Server:</b> Nur wenn du einen Spitznamen einträgst, speichern wir ihn mit deinen Punkten, der freiwilligen Flagge und einer zufälligen Kennung für die Rangliste. Name, Flagge und Punkte sind für alle sichtbar. Tagespunkte löschen wir nach 30 Tagen. Wenn du jemanden herausforderst, stehen Name und Punkte im Link. Unter «Rangliste» löschst du deinen Eintrag mit «Mich löschen».</p>
+    <p id="gcP" hidden><b>Game Center:</b> Wenn du bei Game Center angemeldet bist, gehen Punkte und Erfolge an Apple. Es gelten die Regeln von Apple.</p>
     <p><b>Statistik:</b> Wir zählen, wie oft Levels gestartet, gewonnen und verloren und welche Designs freigeschaltet werden, ohne Namen und ohne Kennung.</p>
     <p>Keine Werbung, kein Tracking, keine Weitergabe an Dritte zu Werbezwecken. Der Server steht bei Railway und sieht beim Abruf technisch bedingt deine IP-Adresse.</p></div></section>
   <section class="over" id="pause" hidden><div class="card"><h2>Pause</h2><p>Mama holt kurz Luft.</p><button class="go" id="resume">Weiter</button>
@@ -579,9 +581,9 @@ function music(){if(!AC||AC.state!='running')return;if(!mg){mg=AC.createGain();m
 /* ---------- Spielstand ---------- */
 const S={mode:'start',card:'start',clock:0,t:0,i:0,diff:1,endless:0,pts:0,combo:0,hits:0,throws:0,w:0,ammo:[],cool:0,armT:0,ents:[],shots:[],fx:[],spawn:0,safeT:4,shake:0,left:0,buf:5,max:5,done:0,dark:0,red:0,stop:0,dish:[1,1,1,1,1],mess:[],glad:0,farm:0,next:null,fails:0,got:0,noise:0,woke:0,rain:0,rainT:0,lampT:0,lampF:0,panT:0,rugT:0,guestT:1e9,look:0,hs:0,hT:3,daily:0,day:null,nT:0,nS:0,say:null,sayC:0,sec:-1};
 const visit=()=>S.mode!='start'&&!S.endless&&!!L().visit, kaf=()=>S.mode!='start'&&!S.endless&&!!L().kafana, noiseMax=()=>visit()?D().brav:Math.round(D().noise*(L().nz||1)), need=()=>L().gold||5, quiet=()=>S.mode!='start'&&!S.endless&&L().goal=='leise', cake=()=>S.mode!='start'&&!S.endless&&!!L().cake, D=()=>S.daily?DAYD:DIFF[S.diff], L=()=>S.daily?S.day:S.endless?END:LV[S.i], LOAD=()=>S.daily?S.day.load:T.load, KEY='papuca.v5', N=LV.length;
-const T={stars:[[],[],[]],best:[],endless:0,diff:0,load:[0,1,2],name:'',id:'',land:'',tag:{d:'',p:0,n:0},coins:0,own:[],skin:'',snd:true,mus:true}; // gespeicherter Stand
+const T={stars:[[],[],[]],best:[],endless:0,diff:0,load:[0,1,2],name:'',id:'',land:'',tag:{d:'',p:0,n:0},coins:0,own:[],skin:'',erf:[],snd:true,mus:true}; // gespeicherter Stand
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(T))}catch{}};
-function load(){const num=(v,m)=>clamp(+v||0,0,m)|0;try{let d=JSON.parse(localStorage.getItem(KEY));const v4=!d&&JSON.parse(localStorage.getItem('papuca.v4'));if(!d&&(d=v4||JSON.parse(localStorage.getItem('papuca.v3')))){const to=v4?[0,1,2,5,6,7,8,9,10,11,12,13,14,15,16]:[0,1,5,8,6,12,11,13,15,16],mv=a=>{const o=[];(a||[]).forEach((v,i)=>{if(to[i]!=null)o[to[i]]=v});return Array.from(o,v=>v||0)};d.stars=(d.stars||[]).map(mv);d.best=mv(d.best)}if(d){T.mus=d.mus!==false;for(let q=0;q<3;q++)T.stars[q]=(d.stars?.[q]||[]).slice(0,N).map(v=>num(v,3));T.best=(d.best||[]).slice(0,N).map(v=>num(v,1e6));T.endless=num(d.endless,1e7);T.diff=num(d.diff??0,2);T.name=String(d.name||'').slice(0,14);T.id=String(d.id||'');T.land=flag(String(d.land||''))?d.land:'';if(d.tag&&/^\d{4}-\d\d-\d\d$/.test(d.tag.d))T.tag={d:d.tag.d,p:num(d.tag.p,1e5),n:num(d.tag.n,9999)};T.own=[...new Set(Array.isArray(d.own)?d.own:[])].filter(i=>SKINS.some(q=>q.id==i));T.skin=T.own.includes(d.skin)?d.skin:'';T.coins=d.coins==null?total()*15:num(d.coins,1e6);T.snd=d.snd!==false;if(Array.isArray(d.load)&&d.load.length==3&&new Set(d.load).size==3&&d.load.every(i=>MODELS.includes(i)))T.load=d.load}
+function load(){const num=(v,m)=>clamp(+v||0,0,m)|0;try{let d=JSON.parse(localStorage.getItem(KEY));const v4=!d&&JSON.parse(localStorage.getItem('papuca.v4'));if(!d&&(d=v4||JSON.parse(localStorage.getItem('papuca.v3')))){const to=v4?[0,1,2,5,6,7,8,9,10,11,12,13,14,15,16]:[0,1,5,8,6,12,11,13,15,16],mv=a=>{const o=[];(a||[]).forEach((v,i)=>{if(to[i]!=null)o[to[i]]=v});return Array.from(o,v=>v||0)};d.stars=(d.stars||[]).map(mv);d.best=mv(d.best)}if(d){T.mus=d.mus!==false;for(let q=0;q<3;q++)T.stars[q]=(d.stars?.[q]||[]).slice(0,N).map(v=>num(v,3));T.best=(d.best||[]).slice(0,N).map(v=>num(v,1e6));T.endless=num(d.endless,1e7);T.diff=num(d.diff??0,2);T.name=String(d.name||'').slice(0,14);T.id=String(d.id||'');T.land=flag(String(d.land||''))?d.land:'';if(d.tag&&/^\d{4}-\d\d-\d\d$/.test(d.tag.d))T.tag={d:d.tag.d,p:num(d.tag.p,1e5),n:num(d.tag.n,9999)};T.own=[...new Set(Array.isArray(d.own)?d.own:[])].filter(i=>SKINS.some(q=>q.id==i));T.skin=T.own.includes(d.skin)?d.skin:'';T.erf=(Array.isArray(d.erf)?d.erf:[]).filter(k=>typeof k=='string').slice(0,50);T.coins=d.coins==null?total()*15:num(d.coins,1e6);T.snd=d.snd!==false;if(Array.isArray(d.load)&&d.load.length==3&&new Set(d.load).size==3&&d.load.every(i=>MODELS.includes(i)))T.load=d.load}
     }catch{}
   if(!T.id)T.id=(self.crypto?.randomUUID?.()||Array.from({length:32},()=>(Math.random()*16|0).toString(16)).join(''));if(T.load.some(i=>SHOES[i].stars>total()))T.load=[0,1,2];S.diff=T.diff;snd=T.snd;mus=T.mus}
 const top3=i=>Math.max(...T.stars.map(q=>q[i]||0)), total=()=>LV.reduce((a,_,i)=>a+top3(i),0), open=i=>i==0||top3(i-1)>0||top3(i)>0, sum=()=>LV.reduce((a,_,i)=>a+(T.best[i]||0),0), fmt=n=>n.toLocaleString('de-CH');
@@ -606,7 +608,7 @@ function designs(){$('wal').innerHTML=COIN;const w=document.createElement('span'
   const mk=(id,n,k)=>{const b=document.createElement('button'),own=!id||T.own.includes(id),on=T.skin==id,t=document.createElement('small');b.id='D'+(id||'0');b.setAttribute('aria-pressed',pickS==id);b.className=on?'in':'';if(own)t.textContent=on?'Aktiv':'Gehört dir';else{t.innerHTML=COIN;t.append(fmt(k.pr))}b.append(shoeCv(T.load[0],1,k),n,t);b.onclick=()=>{pickS=id;designs()};return b};
   $('sk').replaceChildren(mk('','Original',null),...SKINS.map(k=>mk(k.id,k.n,k)));const k=SKINS.find(q=>q.id==pickS),own=!k||T.own.includes(k.id),b=$('skB');
   b.disabled=own?T.skin==pickS:T.coins<k.pr;b.textContent=own?T.skin==pickS?'Wird getragen':'Anziehen':T.coins<k.pr?`Noch ${fmt(k.pr-T.coins)} Münzen`:`Für ${fmt(k.pr)} holen`;$('skN').textContent='Ein Design gilt für alle deine Finken. Es ändert nur das Aussehen, nicht die Wurfkraft.';
-  b.onclick=()=>{audio();if(!own){if(T.coins<k.pr)return;T.coins-=k.pr;T.own.push(k.id);SFX.gold();ev('kauf',SKINS.indexOf(k)+1)}T.skin=pickS;save();designs();rack()}}
+  b.onclick=()=>{audio();if(!own){if(T.coins<k.pr)return;T.coins-=k.pr;T.own.push(k.id);SFX.gold();ev('kauf',SKINS.indexOf(k)+1)}T.skin=pickS;save();designs();rack();gcSync()}}
 function shTab(d){$('pM').hidden=d;$('pD').hidden=!d;$('tM').setAttribute('aria-pressed',!d);$('tD').setAttribute('aria-pressed',d);if(d){const k=SKINS.find(k=>!T.own.includes(k.id)&&k.pr<=T.coins);pickS=k?k.id:T.skin;designs()}$('shoes').firstElementChild.scrollTop=0}
 function shoesFrom(b,d=false){back=b;slot=0;rack();shTab(d);show('shoes')}
 function begin(){const l=L(),d=D();S.max=l.cake?d.cake:d.buf;S.mode='play';const ammo=SHOES.map(()=>0);LOAD().forEach((m,j)=>ammo[m]=j?SHOES[m].ammo:Infinity);const hp=Math.round(d.boss*(l.boss||1));
@@ -630,7 +632,7 @@ function finishDay(win){S.mode='end';drag=null;S.win=win;const d=S.day.d,same=T.
   const beat=c&&S.pts>c.p;$('rank').textContent=beat?`${c.n} geschlagen!`:old&&neu?'Neuer Tagesrekord!':win?'Zeit um!':'Buffet leer!';$('stars').hidden=true;$('final').hidden=false;$('final').textContent=fmt(S.pts)+' Punkte';
   const base=(c&&!beat?`Dir fehlen noch ${fmt(c.p-S.pts+1)} Punkte, um ${c.n} zu schlagen. `:'')+(neu?'':`Dein Rekord heute: ${fmt(T.tag.p)}. `)+(T.tag.n>1?`${T.tag.n}. Tag in Folge.`:beat?'Schick den Link zurück!':'');$('txt').textContent=base;quote(win);
   $('again').textContent='Nochmals';$('again').onclick=()=>{audio();if(S.day.d!=today())daily();else begin()};$('e1').textContent='Rangliste';$('e1').onclick=()=>{which='heute';menu('board')};$('e2').textContent='Teilen';
-  ev(win?'win':'lose');$('n2').hidden=!!T.name;$('nick2').value='';show('end');
+  gcSync();ev(win?'win':'lose');$('n2').hidden=!!T.name;$('nick2').value='';show('end');
   if(API&&T.name)send().then(()=>call('/top?m=heute')).then(q=>{if(S.mode=='end'&&S.daily&&q.me)$('txt').textContent=`Heute Platz ${q.me.rank} von ${q.n}. `+base}).catch(()=>{})}
 function finish(win){if(S.daily)return finishDay(win);quote(win||S.endless);S.mode='end';drag=null;const lost=S.max-S.buf,l=L(),st=win?l.goal=='brav'?S.noise+lost<1?3:S.noise+lost<=2?2:1:l.goal=='leise'?S.noise+lost<=1?3:S.noise+lost<=noiseMax()/2?2:1:l.cake?lost==0?3:lost==1?2:1:lost==0?3:lost<=2?2:1:0;S.win=win;let rec=false,txt='';
   if(win){S.pts+=Math.round((S.buf*(1500/S.max)+st*500)*D().pt/10)*10;SFX.gold();const had=S.had0=total();T.stars[S.diff][S.i]=Math.max(T.stars[S.diff][S.i]||0,st);rec=S.pts>(T.best[S.i]||0);if(rec)T.best[S.i]=S.pts;
@@ -644,12 +646,18 @@ function finish(win){if(S.daily)return finishDay(win);quote(win||S.endless);S.mo
   $('final').hidden=!win&&!S.endless;$('final').textContent=fmt(S.pts)+' Punkte';$('txt').textContent=(win&&rec?'Neuer Rekord! ':'')+txt;
   const more=win&&S.i<N-1;$('again').textContent=more?'Weiter zu Level '+(S.i+2):'Nochmals';$('again').onclick=()=>{audio();if(more){S.i++;intro()}else begin()};
   $('e1').textContent=more?'Nochmals':'Schuhe';$('e1').onclick=()=>{audio();if(more)begin();else{intro();shoesFrom('intro')}};$('e2').textContent='Teilen';
-  ev(win?'win':'lose');$('n2').hidden=!!T.name||!rec;$('nick2').value='';if(rec)send();show('end')}
+  gcSync();ev(win?'win':'lose');$('n2').hidden=!!T.name||!rec;$('nick2').value='';if(rec)send();show('end')}
 // Finkenregen: was nach dem Sieg noch in der Tasche steckt, gibt Bonuspunkte
 function rainStart(){S.rainQ=[];S.ammo.forEach((n,m)=>{if(n>0&&n<99)for(let k=0;k<n*(m==3?2:1);k++)S.rainQ.push(m)});S.rainQ=S.rainQ.sort(()=>Math.random()-.5).slice(0,16);S.rain=S.rainQ.length;S.rainT=.25;S.done=1+S.rain*.1;drag=null;S.next=null;if(S.rain)pop(200,YW-10,'Finkenregen!','#ffd23f',42)}
 function rainStep(dt){if(!S.win||!S.rain)return;S.rainT-=dt;while(S.rainT<=0&&S.rain){S.rainT+=.1;const m=S.rainQ[--S.rain],x=rnd(40,W-40),g=rnd(YW+30,G*.86),p=Math.round(100*D().pt/10)*10;S.pts+=p;if(S.ammo[m]>0){S.ammo[m]--;bar()}S.fx.push({n:'shoe',i:m,x,y:g-330,k:1.250,vx:0,vy:420,g,t:0,d:1.100,rain:1});S.fx.push({n:'later',x,y:g,p,t:0,d:.44});if(!S.rain)S.done=Math.max(S.done,.95)}}
 function pause(){if(S.mode=='play'){S.mode='pause';drag=null;$('pause').hidden=false;S.card='pause'}}
 
+/* ---------- Game Center (nur iOS-App) ---------- */
+const GC=NAT?.GameCenter||null, ID='ch.mlovric.mamageddon.';let gcOk=false;
+const ERF={erster_sieg:()=>top3(0)>0,kurve:()=>top3(2)>0,kafana:()=>top3(4)>0,stipe:()=>top3(6)>0,alle:()=>LV.every((_,i)=>top3(i)>0),sterne25:()=>total()>=25,sterne51:()=>total()>=51,balkan:()=>T.stars[2].some(n=>n>0),woche:()=>T.tag.n>=7,design:()=>T.own.length>0,alledesigns:()=>T.own.length>=SKINS.length};
+const gcSync=()=>{if(!gcOk)return;const sc=(b,v)=>v>0&&GC.score({board:ID+b,value:v}).catch(()=>{});sc('endlos',T.endless);sc('levels',sum());sc('heute',mine());
+  const neu=Object.keys(ERF).filter(k=>!T.erf.includes(k)&&ERF[k]());if(neu.length)GC.achieve({ids:neu.map(k=>ID+k)}).then(q=>{if(q?.ok){T.erf.push(...neu);save()}}).catch(()=>{})};
+const gcLogin=()=>GC?GC.login().then(q=>{gcOk=!!q?.ok;gcSync();return gcOk}).catch(()=>false):Promise.resolve(false);
 /* ---------- Online (nur Web-App) ---------- */
 const API=self.PAPUCA_API||'';
 const call=(p,o={})=>fetch(API+p,{...o,headers:{'content-type':'application/json','x-id':T.id}}).then(q=>q.ok?q.json():Promise.reject(q.status));
@@ -836,6 +844,7 @@ function draw(){X.setTransform(1,0,0,1,0,0);X.drawImage(room,0,0);const k=K*dpr,
 let last=0;function frame(n){const dt=Math.min(.04,(n-last)/1000||0);last=n;if(S.mode!='pause'){if(S.stop>0){S.stop-=dt}else if(S.mode!='end')step(dt);else S.clock+=dt;S.glad=Math.max(0,S.glad-dt);draw()}music();requestAnimationFrame(frame)}
 
 $('tM').onclick=()=>shTab(false);$('tD').onclick=()=>shTab(true);$('eC').onclick=()=>{menu();shoesFrom('start',true)};
+if(GC){$('gc').hidden=$('gcP').hidden=false;$('gc').onclick=async()=>{if(!gcOk&&!await gcLogin()){$('bn').textContent='Melde dich in den iPhone-Einstellungen bei Game Center an.';return}GC.show().catch(()=>{})};setTimeout(gcLogin,1200)}
 $('bDay').onclick=()=>{audio();if(!$('n1').hidden&&clean($('nick1').value).length>1)setName('nick1');daily()};
 $('play').onclick=()=>{audio();if(!$('n1').hidden&&clean($('nick1').value).length>1)setName('nick1');S.endless=0;S.i=nextLv();intro()};$('iGo').onclick=()=>{audio();begin()};
 $('priv').hidden=!API;$('bPr').onclick=()=>menu('privacy');$('bLv').onclick=()=>menu('levels');$('bSh').onclick=()=>shoesFrom('start');$('bBo').onclick=()=>menu('board');$('iSh').onclick=()=>shoesFrom('intro');$('shOk').onclick=()=>show(back);$('e2').onclick=share;
