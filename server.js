@@ -1,0 +1,39 @@
+// Papuča! Web-App: liefert das Spiel aus und führt die Rangliste. Keine Abhängigkeiten, Node 22.5+.
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),{DatabaseSync}=require('node:sqlite');
+const PORT=process.env.PORT||3000,DATA=process.env.DATA_DIR||__dirname,KEY=process.env.ADMIN_KEY||'',PUB=path.join(__dirname,'public');
+const db=new DatabaseSync(path.join(DATA,'papuca.db'));
+db.exec(`PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS spieler(id TEXT PRIMARY KEY,name TEXT NOT NULL,endlos INTEGER NOT NULL DEFAULT 0,levels INTEGER NOT NULL DEFAULT 0,am TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS i1 ON spieler(endlos DESC);CREATE INDEX IF NOT EXISTS i2 ON spieler(levels DESC);
+CREATE TABLE IF NOT EXISTS zahlen(tag TEXT,e TEXT,lv INTEGER,diff INTEGER,n INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(tag,e,lv,diff));`);
+const MAX={endlos:2e6,levels:9e5},EV=new Set(['start','win','lose','neu','tag1']);
+const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
+const BAD=/hitler|nazi|nigg|faggot|hurensohn|fotze|kurva|kurac|picka|pička|jebem|jebi|porn|fuck|siegheil/i;
+const hits=new Map();setInterval(()=>hits.clear(),60000).unref();
+const limit=(q,k,m)=>{const ip=q.headers['x-real-ip']||q.socket.remoteAddress,a=k+ip,n=(hits.get(a)||0)+1;hits.set(a,n);return n>m};
+const json=(r,c,o)=>{r.writeHead(c,{'content-type':'application/json','cache-control':'no-store'});r.end(JSON.stringify(o))};
+const body=q=>new Promise((ok,no)=>{let s='';q.on('data',d=>{s+=d;if(s.length>2000){no(413);q.destroy()}});q.on('end',()=>{try{const o=JSON.parse(s);o&&typeof o=='object'?ok(o):no(400)}catch{no(400)}});q.on('error',()=>no(400))});
+const who=q=>{const i=String(q.headers['x-id']||'');return/^[0-9a-f-]{32,36}$/i.test(i)?crypto.createHash('sha256').update(i).digest('hex'):null};
+const int=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;
+async function api(q,r,u){const id=who(q);
+  if(u.pathname=='/api/top'&&q.method=='GET'){const m=u.searchParams.get('m')=='levels'?'levels':'endlos';
+    const top=db.prepare(`SELECT id,name,${m} score FROM spieler WHERE ${m}>0 ORDER BY ${m} DESC,am LIMIT 20`).all().map((p,i)=>({rank:i+1,name:p.name,score:p.score,me:p.id===id}));
+    const p=id&&db.prepare(`SELECT name,${m} score,am FROM spieler WHERE id=?`).get(id);
+    const me=p&&p.score>0?{rank:db.prepare(`SELECT COUNT(*) n FROM spieler WHERE ${m}>? OR (${m}=? AND am<?)`).get(p.score,p.score,p.am).n+1,name:p.name,score:p.score,me:true}:null;return json(r,200,{top,me})}
+  if(u.pathname=='/api/score'&&q.method=='POST'){if(!id)return json(r,400,{});if(limit(q,'s',40))return json(r,429,{});const b=await body(q);
+    const name=String(b.name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);
+    if(name.length<2||!int(b.endlos,MAX.endlos)||!int(b.levels,MAX.levels))return json(r,400,{});
+    db.prepare(`INSERT INTO spieler VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,am=CASE WHEN excluded.endlos>endlos OR excluded.levels>levels THEN excluded.am ELSE am END,endlos=MAX(endlos,excluded.endlos),levels=MAX(levels,excluded.levels)`).run(id,BAD.test(name.replace(/[ ._-]/g,''))?'Finkenfan':name,b.endlos,b.levels,new Date().toISOString());return json(r,200,{ok:1})}
+  if(u.pathname=='/api/me'&&q.method=='DELETE'){if(!id)return json(r,400,{});db.prepare('DELETE FROM spieler WHERE id=?').run(id);return json(r,200,{ok:1})}
+  if(u.pathname=='/api/ev'&&q.method=='POST'){if(limit(q,'e',120))return json(r,429,{});const b=await body(q);if(!EV.has(b.e)||!int(b.lv,15)||!int(b.diff,2))return json(r,400,{});
+    db.prepare('INSERT INTO zahlen VALUES(?,?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1').run(new Date().toISOString().slice(0,10),b.e,b.lv,b.diff);return json(r,200,{ok:1})}
+  if(u.pathname=='/api/zahlen'&&KEY&&u.searchParams.get('key')===KEY)return json(r,200,db.prepare('SELECT * FROM zahlen ORDER BY tag DESC,e,lv,diff').all());
+  json(r,404,{})}
+http.createServer(async(q,r)=>{r.setHeader('x-content-type-options','nosniff');r.setHeader('referrer-policy','no-referrer');
+  try{const u=new URL(q.url,'http://x');if(u.pathname.startsWith('/api/'))return await api(q,r,u);
+    if(q.method!='GET'&&q.method!='HEAD'){r.writeHead(405);return r.end()}
+    const f=path.join(PUB,u.pathname=='/'?'index.html':path.normalize(decodeURIComponent(u.pathname)));
+    if(!f.startsWith(PUB+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return r.end('Nicht gefunden')}
+    const e=path.extname(f);r.writeHead(200,{'content-type':TYPES[e]||'application/octet-stream','cache-control':e=='.woff2'||e=='.png'?'public, max-age=604800':'no-cache'});q.method=='HEAD'?r.end():fs.createReadStream(f).pipe(r)}
+  catch(e){if(!r.headersSent)json(r,typeof e=='number'?e:e instanceof URIError?400:500,{});if(typeof e!='number')console.error(e)}
+}).listen(PORT,()=>console.log('Papuča! läuft auf Port '+PORT));
