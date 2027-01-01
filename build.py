@@ -11,7 +11,7 @@ s=s.replace('<!--WEB-->','''<meta name="description" content="Wirf als Mama Fink
 s=re.sub(r'<meta name="claude:search"[^>]+>\n','',s)
 (P/'index.html').write_text(s)
 (P/'manifest.webmanifest').write_text('{"name":"Mamageddon","short_name":"Mamageddon","start_url":"/","display":"standalone","orientation":"portrait","background_color":"#123f45","theme_color":"#123f45","lang":"de-CH","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}')
-fs=sorted(f.name for f in P.iterdir() if f.name not in('sw.js','og.png'));v=hashlib.sha256(b''.join((P/f).read_bytes() for f in fs)).hexdigest()[:10]
+fs=sorted(f.name for f in P.iterdir() if f.is_file() and f.name not in('sw.js','og.png'));v=hashlib.sha256(b''.join((P/f).read_bytes() for f in fs)).hexdigest()[:10]
 (P/'sw.js').write_text("const V='papuca-%s',F=%s;\n"%(v,['/']+['/'+f for f in fs if not f.endswith('.html')])+'''addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!=V).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||u.origin!=location.origin||u.pathname.startsWith('/api/'))return;

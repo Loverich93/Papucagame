@@ -45,6 +45,6 @@ http.createServer(async(q,r)=>{r.setHeader('x-content-type-options','nosniff');r
     if(q.method!='GET'&&q.method!='HEAD'){r.writeHead(405);return r.end()}
     const f=path.join(PUB,u.pathname=='/'?'index.html':path.normalize(decodeURIComponent(u.pathname)));
     if(!f.startsWith(PUB+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return r.end('Nicht gefunden')}
-    const e=path.extname(f);r.writeHead(200,{'content-type':TYPES[e]||'application/octet-stream','cache-control':e=='.woff2'||e=='.png'?'public, max-age=604800':'no-cache'});q.method=='HEAD'?r.end():fs.createReadStream(f).pipe(r)}
+    const e=path.extname(f);if(u.pathname.startsWith('/store/'))r.setHeader('access-control-allow-origin','*');r.writeHead(200,{'content-type':TYPES[e]||'application/octet-stream','cache-control':e=='.woff2'||e=='.png'?'public, max-age=604800':'no-cache'});q.method=='HEAD'?r.end():fs.createReadStream(f).pipe(r)}
   catch(e){if(!r.headersSent)json(r,typeof e=='number'?e:e instanceof URIError?400:500,{});if(typeof e!='number')console.error(e)}
 }).listen(PORT,()=>console.log('Mamageddon läuft auf Port '+PORT));
