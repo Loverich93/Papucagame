@@ -86,6 +86,7 @@ li b{font-weight:900;color:var(--plum)}
 .nm{display:flex;gap:8px;margin:0 0 12px}#nm{margin:10px 0 0}.nm input{flex:1;min-height:48px;border:2px solid var(--plum);border-radius:14px;padding:0 12px;font:700 16px Nunito,sans-serif;background:#fff;color:var(--ink)}
 .as{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px}.as span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as .s{flex:none;min-height:44px;padding:4px 14px;font-size:15px}
 .nm .s{flex:none;padding:6px 16px;background:var(--sun)}
+.lnk{background:none;padding:10px 6px;margin:-6px;min-height:44px;font:700 14px Nunito,sans-serif;text-decoration:underline;color:var(--plum)}
 .note{font-size:14px;margin:8px 0 0!important}
 .top h2{font-size:clamp(21px,6.400vw,28px)}
 .score{font-size:33px;line-height:1.05}
@@ -110,6 +111,7 @@ li b{font-weight:900;color:var(--plum)}
     <button class="go" id="play">Spielen</button>
     <div class="row"><button class="s" id="bLv">Levels</button><button class="s" id="bSh">Schuhe</button><button class="s" id="bBo">Rangliste</button></div>
     <p class="note" id="hint" hidden></p>
+    <p class="note" id="priv" hidden><button class="lnk" id="bPr">Datenschutz</button></p>
   </div></section>
   <section class="over" id="levels" hidden><div class="card">
     <div class="top"><h2>Levels</h2><button class="s" data-go="start">Zurück</button></div>
@@ -129,6 +131,11 @@ li b{font-weight:900;color:var(--plum)}
     <form class="nm" id="nm"><input id="nick" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Dein Spitzname" aria-label="Spitzname"><button class="s">Mitmachen</button></form>
     <div class="row two" id="me" hidden><button class="s" id="ren">Name ändern</button><button class="s" id="del">Mich löschen</button></div>
   </div></section>
+  <section class="over" id="privacy" hidden><div class="card"><div class="top"><h2>Datenschutz</h2><button class="s" data-go="start">Zurück</button></div>
+    <p><b>Auf deinem Gerät:</b> Spielstand, Sterne, Einstellungen und dein Spitzname.</p>
+    <p><b>Auf unserem Server:</b> Nur wenn du einen Spitznamen einträgst, speichern wir ihn mit deinen Punkten und einer zufälligen Kennung für die Rangliste. Name und Punkte sind für alle sichtbar. Unter «Rangliste» löschst du deinen Eintrag mit «Mich löschen».</p>
+    <p><b>Statistik:</b> Wir zählen, wie oft Levels gestartet, gewonnen und verloren werden, ohne Namen und ohne Kennung.</p>
+    <p>Keine Werbung, kein Tracking, keine Weitergabe an Dritte zu Werbezwecken. Der Server steht bei Railway und sieht beim Abruf technisch bedingt deine IP-Adresse.</p></div></section>
   <section class="over" id="pause" hidden><div class="card"><h2>Pause</h2><p>Mama holt kurz Luft.</p><button class="go" id="resume">Weiter</button>
     <div class="row two"><button class="s" id="snd" aria-pressed="true">Ton aus</button><button class="s" id="mus" aria-pressed="true">Musik aus</button><button class="s" id="rest">Neu starten</button><button class="s" id="quit">Menü</button></div></div></section>
   <section class="over" id="intro" hidden><div class="card"><h2 id="iN"></h2><p id="iT"></p><ul id="iU"></ul><button class="go" id="iGo">Los</button>
@@ -206,7 +213,7 @@ const MESS={burek:'#e9a343',torte:'#fff3ee',wurst:'#9c3a28',suppe:'#ef6a2e',guet
 let K=1,H=700,G=622,YW=311,room=null,dpr=1;
 const fy=z=>mix(G*.9,YW+10,z), sz=z=>mix(1.05,.64,z);
 function size(){
-  const vh=innerHeight,vw=innerWidth,w=Math.min(vw,vh*.64);
+  const vh=stage.clientHeight||innerHeight,vw=innerWidth,w=Math.min(vw,vh*.64);
   stage.style.width=w+'px'; dpr=Math.min(devicePixelRatio||1,2);
   cv.width=w*dpr; cv.height=vh*dpr; K=w/W; H=vh/K; G=H-BAR/K; YW=Math.max(256,G*.455);
   vase.y=fy(.42)-54; paintRoom();
@@ -500,6 +507,9 @@ function tone(f,g,d,type='sine',v=.2,at=0){if(!AC||!snd)return;const t=AC.curren
 function noise(d,f0,f1,v){if(!AC||!snd)return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),q=b.getChannelData(0);for(let i=0;i<n;i++)q[i]=Math.random()*2-1;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),a=AC.createGain(),t=AC.currentTime;s.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(a).connect(AC.destination);s.start()}
 const SFX={dong(){tone(620,560,.5,'triangle',.3);tone(1480,1400,.35,'sine',.12)},rug(){noise(.35,300,1500,.5);tone(200,420,.25,'sine',.2)},hen(){for(let i=0;i<3;i++)tone(700+i*120,1100,.08,'square',.1,i*.09)},splat(){noise(.22,900,200,.9);tone(210,70,.25,'sine',.25)},clang(){tone(1250,1180,.3,'triangle',.25);tone(1870,1800,.22,'sine',.15)},throw(){noise(.25,500,1800,.35)},hit(){noise(.09,1800,700,.9);tone(320,90,.14,'square',.12);tone(500,1100,.16,'sine',.12,.05)},thud(){tone(150,60,.15,'sine',.35)},bad(){tone(330,120,.5,'sawtooth',.13)},glass(){for(let i=0;i<5;i++)tone(rnd(1800,3800),rnd(900,1700),.2,'triangle',.12,i*.03)},gold(){[523,659,784,1047].forEach((f,i)=>tone(f,f,.16,'triangle',.18,i*.07))},tick(){tone(880,880,.06,'square',.06)},end(){[784,659,523].forEach((f,i)=>tone(f,f*.98,.25,'triangle',.2,i*.16))}};
 
+// Vibration, nur in der iOS-App
+const NAT=self.Capacitor?.isNativePlatform?.()?self.Capacitor.Plugins:null, buzz=style=>{try{NAT?.Haptics?.impact({style})?.catch?.(()=>{})}catch{}};
+for(const[k,v]of Object.entries({hit:'LIGHT',bad:'HEAVY',gold:'MEDIUM',glass:'HEAVY',splat:'MEDIUM',dong:'MEDIUM',clang:'LIGHT'})){const f=SFX[k];SFX[k]=()=>{f();buzz(v)}}
 /* ---------- Musik ---------- */
 const MEL=['0..1 4.5. 4.1. 0...','4..5 7.8. 7.5. 4...','7.8. 10.8. 7.5. 4.5.','4.1. 0.1. 4... ....','0.4. 7... 8.7. 5.4.','5.7. 8... 7.5. 4.1.','4.5. 4.1. 0.-2. 1...','0... 0.0. 0... ....'].map(t=>{const o=[];for(const g of t.split(' ')){const m=g.match(/-?\d+|\./g);o.push(...m)}return o}),BAS=[0,0,-5,0,0,5,-2,0];
 let mus=true,mg=null,mt=0,mi=0;
@@ -520,7 +530,7 @@ function load(){const num=(v,m)=>clamp(+v||0,0,m)|0;try{let d=JSON.parse(localSt
   if(!T.id)T.id=(self.crypto?.randomUUID?.()||Array.from({length:32},()=>(Math.random()*16|0).toString(16)).join(''));if(T.load.some(i=>SHOES[i].stars>total()))T.load=[0,1,2];S.diff=T.diff;snd=T.snd;mus=T.mus}
 const top3=i=>Math.max(...T.stars.map(q=>q[i]||0)), total=()=>LV.reduce((a,_,i)=>a+top3(i),0), open=i=>i==0||top3(i-1)>0||top3(i)>0, sum=()=>LV.reduce((a,_,i)=>a+(T.best[i]||0),0), fmt=n=>n.toLocaleString('de-CH');
 const nextLv=()=>{const i=LV.findIndex((_,i)=>open(i)&&!T.stars[S.diff][i]);return i<0?N-1:i};
-const CARDS=['start','levels','shoes','board','pause','intro','end'];
+const CARDS=['privacy','start','levels','shoes','board','pause','intro','end'];
 function show(id){for(const i of CARDS)$(i).hidden=i!=id;S.card=id||'';if(id)$(id).firstElementChild.scrollTop=0;$('hud').hidden=$('bar').hidden=!!id&&id!='pause'}
 const scene=()=>{if(SCENE!=scn())paintRoom()};
 function menu(id='start'){if(S.mode!='start'){Object.assign(S,{mode:'start',ents:[],shots:[],fx:[],mess:[],dark:0,red:0,lampT:0,lampF:0,rugT:0,max:5,dish:[1,1,1,1,1]});vase.back=0;scene()}
@@ -574,8 +584,8 @@ async function board(){$('tE').setAttribute('aria-pressed',which=='endlos');$('t
   try{await send();const d=await call('/top?m='+w);if(w!=which)return;rows(d.top);if(d.me&&!d.top.some(q=>q.me))$('list').append(...(()=>{const old=[...$('list').children];rows([d.me]);const m=[...$('list').children];$('list').replaceChildren(...old);return m})());
     note(T.name?(mine?'':'Spiel eine Runde, dann erscheinst du hier.'):'Mit einem Spitznamen machst du mit. Name und Punkte sind für alle sichtbar.');if(!d.top.length&&T.name&&!mine)note('Noch niemand da. Hol dir Platz 1!')}
   catch{note('Keine Verbindung. Deine Punkte werden später übertragen.')}}
-function share(){const t=S.endless?`Ich habe als Mama ${fmt(S.pts)} Punkte im Endlos-Modus geholt. Schaffst du mehr?`:S.win?`Ich habe Level ${S.i+1} bei Mamageddon mit ${fmt(S.pts)} Punkten geschafft. Schaffst du mehr?`:`Onkel & Co. haben mir bei Mamageddon das Buffet leergefressen. Hilf Mama!`,url=API?location.origin:'',done=m=>$('e2').textContent=m;
-  const copy=()=>navigator.clipboard.writeText((t+' '+url).trim()).then(()=>done('Kopiert'),()=>done('Geht nicht'));if(API&&navigator.share)navigator.share({text:t,url}).catch(e=>{if(e.name!='AbortError')copy()});else copy()}
+function share(){const t=S.endless?`Ich habe als Mama ${fmt(S.pts)} Punkte im Endlos-Modus geholt. Schaffst du mehr?`:S.win?`Ich habe Level ${S.i+1} bei Mamageddon mit ${fmt(S.pts)} Punkten geschafft. Schaffst du mehr?`:`Onkel & Co. haben mir bei Mamageddon das Buffet leergefressen. Hilf Mama!`,url=self.PAPUCA_SITE||(API?location.origin:''),done=m=>$('e2').textContent=m;
+  const copy=()=>navigator.clipboard.writeText((t+' '+url).trim()).then(()=>done('Kopiert'),()=>done('Geht nicht'));if(NAT?.Share)NAT.Share.share({text:t,url}).catch(()=>{});else if(API&&navigator.share)navigator.share({text:t,url}).catch(e=>{if(e.name!='AbortError')copy()});else copy()}
 const thief=e=>!KIN[e.k].safe&&!KIN[e.k].bonus;
 function hud(){const l=L(),b=S.ents.find(e=>e.k=='stipe');$('lvl').textContent=S.endless?'Endlos':'Level '+(S.i+1);$('left').textContent=S.endless?S.hits:l.goal=='kurve'?Math.max(0,l.n8-S.got):l.boss?(b?Math.max(0,b.hp):0):S.left+S.ents.filter(e=>thief(e)&&!e.hit).length;$('leftn').textContent=S.endless?'Treffer':l.goal=='kurve'?'Kurven':l.boss?'Stipe':l.kafana?'Familie':'Diebe';
   const h=$('buf').lastChild;if(h.children.length!=S.max){h.replaceChildren();for(let i=0;i<S.max;i++){const c=document.createElement('canvas');c.width=c.height=81;const q=c.getContext('2d');q.scale(2.7,2.7);loot(q,kind(i),15,17);h.append(c)}}
@@ -744,7 +754,7 @@ function draw(){X.setTransform(1,0,0,1,0,0);X.drawImage(room,0,0);const k=K*dpr,
 let last=0;function frame(n){const dt=Math.min(.04,(n-last)/1000||0);last=n;if(S.mode!='pause'){if(S.stop>0){S.stop-=dt}else if(S.mode!='end')step(dt);else S.clock+=dt;S.glad=Math.max(0,S.glad-dt);draw()}music();requestAnimationFrame(frame)}
 
 $('play').onclick=()=>{audio();if(!$('n1').hidden&&clean($('nick1').value).length>1)setName('nick1');S.endless=0;S.i=nextLv();intro()};$('iGo').onclick=()=>{audio();begin()};
-$('bLv').onclick=()=>menu('levels');$('bSh').onclick=()=>shoesFrom('start');$('bBo').onclick=()=>menu('board');$('iSh').onclick=()=>shoesFrom('intro');$('shOk').onclick=()=>show(back);$('e2').onclick=share;
+$('priv').hidden=!API;$('bPr').onclick=()=>menu('privacy');$('bLv').onclick=()=>menu('levels');$('bSh').onclick=()=>shoesFrom('start');$('bBo').onclick=()=>menu('board');$('iSh').onclick=()=>shoesFrom('intro');$('shOk').onclick=()=>show(back);$('e2').onclick=share;
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>menu();
 $('tE').onclick=()=>{which='endlos';board()};$('tL').onclick=()=>{which='levels';board()};
 const clean=v=>v.replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);
@@ -760,7 +770,7 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const i=[...T
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();AC?.suspend?.()}else if(AC)AC.resume?.().catch?.(()=>{})});
 addEventListener('resize',()=>{size();if(S.mode=='pause'||S.mode=='end')draw()});
 load();sndUi();S.ammo=SHOES.map(()=>0);size();spawn();spawn();S.ents.forEach((e,i)=>{if(!e.peek)e.x=90+i*190});menu();
-if(API){const ua=navigator.userAgent,h=$('hint'),app=/TikTok|musical_ly|BytedanceWebview|Instagram|FBA[NV]/i.test(ua),home=matchMedia('(display-mode:standalone)').matches||navigator.standalone;h.textContent=app?'Öffne das Spiel über ••• im Browser, dann bleibt dein Spielstand sicher.':/iPhone|iPad/.test(ua)?'Tipp: Teilen, dann «Zum Home-Bildschirm». So spielst du im Vollbild.':'';h.hidden=home||!h.textContent;send();
+if(API){const ua=navigator.userAgent,h=$('hint'),app=/TikTok|musical_ly|BytedanceWebview|Instagram|FBA[NV]/i.test(ua),home=matchMedia('(display-mode:standalone)').matches||navigator.standalone;h.textContent=app?'Öffne das Spiel über ••• im Browser, dann bleibt dein Spielstand sicher.':/iPhone|iPad/.test(ua)?'Tipp: Teilen, dann «Zum Home-Bildschirm». So spielst du im Vollbild.':'';h.hidden=home||!!NAT||!h.textContent;send();
   try{const k='papuca.tag',t=new Date(),f=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(),d=JSON.parse(localStorage.getItem(k)||'{}'),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1);if(!d.f){d.f=f(t);ev('neu')}else if(!d.b&&d.f==f(y)){d.b=1;ev('tag1')}localStorage.setItem(k,JSON.stringify(d))}catch{}}
 document.fonts?.load('20px "Titan One"').then(()=>paintRoom()).catch(()=>{});
 requestAnimationFrame(frame);

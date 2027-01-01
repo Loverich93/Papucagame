@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS zahlen(tag TEXT,e TEXT,lv INTEGER,diff INTEGER,n INTE
 const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1']);
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
 const BAD=/hitler|nazi|nigg|faggot|hurensohn|fotze|kurva|kurac|picka|pička|jebem|jebi|porn|fuck|siegheil/i;
+const APPS=new Set(['capacitor://localhost']); // die iOS-App
 const hits=new Map();setInterval(()=>hits.clear(),60000).unref();
 const limit=(q,k,m)=>{const ip=q.headers['x-real-ip']||q.socket.remoteAddress,a=k+ip,n=(hits.get(a)||0)+1;hits.set(a,n);return n>m};
 const json=(r,c,o)=>{r.writeHead(c,{'content-type':'application/json','cache-control':'no-store'});r.end(JSON.stringify(o))};
@@ -30,6 +31,7 @@ async function api(q,r,u){const id=who(q);
   if(u.pathname=='/api/zahlen'&&KEY&&u.searchParams.get('key')===KEY)return json(r,200,db.prepare('SELECT * FROM zahlen ORDER BY tag DESC,e,lv,diff').all());
   json(r,404,{})}
 http.createServer(async(q,r)=>{r.setHeader('x-content-type-options','nosniff');r.setHeader('referrer-policy','no-referrer');
+  if(APPS.has(q.headers.origin)&&q.url.startsWith('/api/')){r.setHeader('access-control-allow-origin',q.headers.origin);r.setHeader('vary','origin');r.setHeader('access-control-allow-headers','content-type,x-id');r.setHeader('access-control-allow-methods','GET,POST,DELETE');if(q.method=='OPTIONS'){r.writeHead(204,{'access-control-max-age':'86400'});return r.end()}}
   try{const u=new URL(q.url,'http://x');if(u.pathname.startsWith('/api/'))return await api(q,r,u);
     if(q.method!='GET'&&q.method!='HEAD'){r.writeHead(405);return r.end()}
     const f=path.join(PUB,u.pathname=='/'?'index.html':path.normalize(decodeURIComponent(u.pathname)));
