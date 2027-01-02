@@ -37,4 +37,8 @@ r("$('e2').onclick=share;","$('e2').onclick=share;$('tkZ').onclick=()=>show('end
 r("load();sndUi();","const frisch=!localStorage.getItem?.(KEY);load();if(frisch&&!total())T.hilf=1;sndUi();")
 r("window.papuca={card,","window.papuca={uebung,card,")
 r('<button class="go" id="play">','<button class="go" id="play" style="margin-top:12px">')
+# Handy quer: kurzer Hinweis statt gequetschtem Menue, Spiel macht Pause
+r('</style>','#quer{display:none}@media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#quer{display:flex;position:fixed;inset:0;z-index:99;background:var(--night);color:#fff;align-items:center;justify-content:center;text-align:center;font:400 26px "Titan One",sans-serif;padding:24px}}</style>')
+r('  <section class="over" id="teil" hidden>','  <div id="quer">Dreh dein Handy hoch. Mama braucht Platz zum Werfen!</div>\n  <section class="over" id="teil" hidden>')
+r("const frisch=","self.matchMedia?.('(orientation:landscape) and (max-height:480px) and (pointer:coarse)').addEventListener?.('change',e=>{if(e.matches&&S.mode=='play'&&!S.tut)$('pz').click()});const frisch=")
 open(p,'w').write(s);open('/home/claude/v11/g.js','w').write(re.findall(r'<script>(.*?)</script>',s,re.S)[-1])

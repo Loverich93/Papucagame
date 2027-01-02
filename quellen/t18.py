@@ -36,7 +36,9 @@ try:
     with sync_playwright() as p:
         b=p.chromium.launch();er=[]
         def neu(u='/',w=375,h=667):
-            x=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2);x.add_init_script("window.__t=[];navigator.share=o=>{__t.push(o);return Promise.resolve()}");g=x.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.goto(B+u);g.wait_for_timeout(600);return g
+            x=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2);x.add_init_script("window.__t=[];navigator.share=o=>{__t.push(o);return Promise.resolve()}");g=x.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.goto(B+u);g.wait_for_timeout(600)
+            if g.is_visible('#bUe'):g.click('#bUe');g.wait_for_timeout(150)
+            return g
         pts=lambda g,v:g.evaluate("v=>{papuca.T.best=[v];papuca.T.stars[0]=[3]}",v)
         m=neu();pts(m,20000);m.fill('#nick1','Luca');m.click('#n1 button');m.wait_for_timeout(1300);soll('Name angepasst',m.evaluate('papuca.T.name'),'Luca 2')
         m.click('#bBo');m.click('#tL');m.wait_for_timeout(500);m.screenshot(path='u1.png');m.click('#wL');m.wait_for_timeout(300);print('Land ohne Flagge:',m.inner_text('#bn'));m.evaluate("document.querySelector('#nm select').value='CH';document.querySelector('#nm select').dispatchEvent(new Event('change'))");m.wait_for_timeout(700);soll('Land UI',m.locator('#list li').count(),1)

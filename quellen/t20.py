@@ -39,7 +39,7 @@ try:
     # iPhone-App
     g=neu(375,667,alt,"const papTag=()=>'2020-01-01';window.calls=[];window.Capacitor={isNativePlatform:()=>true,Plugins:{Haptics:{impact:o=>{calls.push(o.style);return Promise.resolve()}},Filesystem:{writeFile:o=>{calls.push([o.path,o.data.length,o.directory]);return Promise.resolve({uri:'file:///x.jpg'})}},Share:{share:o=>{calls.push(o);return Promise.resolve()}}}};");g.evaluate("papuca.S.i=0;papuca.begin();papuca.S.pts=500;papuca.finish(true)");g.click('#e2');soll('App ohne Speichern-Knopf',g.is_visible('#tkB'),False);g.click('#tkG');g.wait_for_timeout(200);print('App',g.evaluate("calls.filter(c=>typeof c!='string')"))
     # Groessen
-    for w,h in((320,480),(320,568),(375,667),(430,932),(768,1024),(844,390)):
+    for w,h in((320,480),(320,568),(375,667),(430,932),(768,1024)):
         g=neu(w,h)
         for k,js in(('start','papuca.menu()'),('tut','papuca.uebung()'),('intro','papuca.S.i=0;papuca.intro()'),('pause',"papuca.begin();document.getElementById('pz').click()"),('teil',"papuca.S.mode='play';papuca.S.pts=900;papuca.finish(true);document.getElementById('e2').click()")):
             g.evaluate(js);g.wait_for_timeout(250);o=g.evaluate("[...document.querySelectorAll('button,#tut,.card,img')].filter(e=>e.offsetParent).filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||e.tagName=='BUTTON'&&e.scrollWidth>e.clientWidth+2}).map(e=>e.id||e.className)")

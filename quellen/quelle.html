@@ -89,7 +89,7 @@ li b{font-weight:900;color:var(--plum)}
 .top h2{font-size:clamp(21px,6.400vw,28px)}
 .score{font-size:33px;line-height:1.05}
 .stars{display:flex;gap:6px;margin:8px 0 4px}.stars svg{width:52px;height:52px;fill:#ecd3c6}.stars .on{fill:#f5b50a}
-</style>
+#quer{display:none}@media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#quer{display:flex;position:fixed;inset:0;z-index:99;background:var(--night);color:#fff;align-items:center;justify-content:center;text-align:center;font:400 26px "Titan One",sans-serif;padding:24px}}</style>
 </head>
 <body>
 <main id="stage">
@@ -155,6 +155,7 @@ li b{font-weight:900;color:var(--plum)}
     <div class="row two"><button class="s" id="snd" aria-pressed="true">Ton aus</button><button class="s" id="mus" aria-pressed="true">Musik aus</button><button class="s" id="hlB" aria-pressed="false">Zielhilfe aus</button><button class="s" id="ueB">Übung</button><button class="s" id="rest">Neu starten</button><button class="s" id="quit">Menü</button></div></div></section>
   <section class="over" id="intro" hidden><div class="card"><h2 id="iN"></h2><p id="iT"></p><ul id="iU"></ul><button class="go" id="iGo">Los</button>
     <div class="row two"><button class="s" id="iHl" aria-pressed="false">Zielhilfe aus</button><button class="s" id="iUe">Übung</button><button class="s" id="iSh">Schuhe wechseln</button><button class="s" data-go="start">Menü</button></div></div></section>
+  <div id="quer">Dreh dein Handy hoch. Mama braucht Platz zum Werfen!</div>
   <section class="over" id="teil" hidden><div class="card"><div class="top"><h2>Rekordkarte</h2><button class="s" id="tkZ">Zurück</button></div>
     <div class="seg two" id="tkF"><button id="tkS" aria-pressed="true">Story</button><button id="tkC" aria-pressed="false">Chat</button></div>
     <img id="tkI" alt=""><p class="note" id="tkT" style="text-align:center"></p>
@@ -937,7 +938,7 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const i=[...L
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();AC?.suspend?.()}else if(AC)AC.resume?.().catch?.(()=>{})});
 self.ResizeObserver&&new ResizeObserver(()=>{if(Math.abs(TOP*K-$('inT').offsetHeight)>.5){size();if(S.mode=='pause'||S.mode=='end')draw()}}).observe($('inT'));
 addEventListener('resize',()=>{size();if(S.mode=='pause'||S.mode=='end')draw()});
-const frisch=!localStorage.getItem?.(KEY);load();if(frisch&&!total())T.hilf=1;sndUi();try{const q=new URLSearchParams(location.search),p=+q.get('p'),d=q.get('d')||'';if(d==today()&&Number.isInteger(p)&&p>0&&p<1e5)CH={d,p,n:clean(q.get('n')||'')||'Mama'};if(['tt','ig','ad'].includes(q.get('v'))){VON=q.get('v');von(0)}const g=code(q.get('g')||'');if(API&&g.length==6)EINL=g;if(q.has('d')||q.has('v')||q.has('g'))history.replaceState(null,'',location.pathname)}catch{}S.ammo=SHOES.map(()=>0);size();spawn();spawn();S.ents.forEach((e,i)=>{if(!e.peek)e.x=90+i*190});menu();
+self.matchMedia?.('(orientation:landscape) and (max-height:480px) and (pointer:coarse)').addEventListener?.('change',e=>{if(e.matches&&S.mode=='play'&&!S.tut)$('pz').click()});const frisch=!localStorage.getItem?.(KEY);load();if(frisch&&!total())T.hilf=1;sndUi();try{const q=new URLSearchParams(location.search),p=+q.get('p'),d=q.get('d')||'';if(d==today()&&Number.isInteger(p)&&p>0&&p<1e5)CH={d,p,n:clean(q.get('n')||'')||'Mama'};if(['tt','ig','ad'].includes(q.get('v'))){VON=q.get('v');von(0)}const g=code(q.get('g')||'');if(API&&g.length==6)EINL=g;if(q.has('d')||q.has('v')||q.has('g'))history.replaceState(null,'',location.pathname)}catch{}S.ammo=SHOES.map(()=>0);size();spawn();spawn();S.ents.forEach((e,i)=>{if(!e.peek)e.x=90+i*190});menu();
 if(API){const ua=navigator.userAgent,h=$('hint'),app=/TikTok|musical_ly|BytedanceWebview|Instagram|FBA[NV]/i.test(ua),home=matchMedia('(display-mode:standalone)').matches||navigator.standalone;h.textContent=app?'Öffne das Spiel über ••• im Browser, dann bleibt dein Spielstand sicher.':/iPhone|iPad/.test(ua)?'Tipp: Teilen, dann «Zum Home-Bildschirm». So spielst du im Vollbild.':'';h.hidden=home||!!NAT||!h.textContent;send();
   try{const k='papuca.tag',t=new Date(),f=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(),d=JSON.parse(localStorage.getItem(k)||'{}'),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1);if(!d.f){d.f=f(t);ev('neu');von(1)}else if(!d.b&&d.f==f(y)){d.b=1;ev('tag1')}localStorage.setItem(k,JSON.stringify(d))}catch{}}
 document.fonts?.load('20px "Titan One"').then(()=>paintRoom()).catch(()=>{});
