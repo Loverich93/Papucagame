@@ -1,4 +1,4 @@
-const V='papuca-47e5584046',F=['/', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest', '/nunito-latin-700-normal.woff2', '/nunito-latin-900-normal.woff2', '/nunito-latin-ext-700-normal.woff2', '/nunito-latin-ext-900-normal.woff2', '/titan-one-latin-400-normal.woff2', '/titan-one-latin-ext-400-normal.woff2'];
+const V='papuca-e27b8e6927',F=['/', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest', '/nunito-latin-700-normal.woff2', '/nunito-latin-900-normal.woff2', '/nunito-latin-ext-700-normal.woff2', '/nunito-latin-ext-900-normal.woff2', '/titan-one-latin-400-normal.woff2', '/titan-one-latin-ext-400-normal.woff2'];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!=V).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||u.origin!=location.origin||u.pathname.startsWith('/api/'))return;
