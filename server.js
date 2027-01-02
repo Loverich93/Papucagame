@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS tage(tag TEXT,id TEXT,p INTEGER NOT NULL,am TEXT NOT 
 if(!db.prepare('PRAGMA table_info(spieler)').all().some(c=>c.name=='land'))db.exec("ALTER TABLE spieler ADD COLUMN land TEXT NOT NULL DEFAULT ''");
 const LAND=new Set(['','BA','DE','XK','HR','ME','MK','AT','CH','RS','SI','XX']);
 const tag=(ms=Date.now())=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}); // Tagesrunde wechselt um Mitternacht Schweizer Zeit
-const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1','kauf']);
+const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1','kauf','teilen','tt','ig','ad']),WEG={'/tiktok':'tt','/instagram':'ig','/ads':'ad'};
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
 const BAD=/hitler|nazi|nigg|faggot|hurensohn|fotze|kurva|kurac|picka|pička|jebem|jebi|porn|fuck|siegheil/i;
 const APPS=new Set(['capacitor://localhost']); // die iOS-App
@@ -43,6 +43,7 @@ http.createServer(async(q,r)=>{r.setHeader('x-content-type-options','nosniff');r
   if(APPS.has(q.headers.origin)&&q.url.startsWith('/api/')){r.setHeader('access-control-allow-origin',q.headers.origin);r.setHeader('vary','origin');r.setHeader('access-control-allow-headers','content-type,x-id');r.setHeader('access-control-allow-methods','GET,POST,DELETE');if(q.method=='OPTIONS'){r.writeHead(204,{'access-control-max-age':'86400'});return r.end()}}
   try{const u=new URL(q.url,'http://x');if(u.pathname.startsWith('/api/'))return await api(q,r,u);
     if(q.method!='GET'&&q.method!='HEAD'){r.writeHead(405);return r.end()}
+    const v=WEG[u.pathname.toLowerCase().replace(/\/$/,'')];if(v){r.writeHead(302,{location:'/?v='+v,'cache-control':'no-store'});return r.end()}
     const f=path.join(PUB,u.pathname=='/'?'index.html':path.normalize(decodeURIComponent(u.pathname)));
     if(!f.startsWith(PUB+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return r.end('Nicht gefunden')}
     const e=path.extname(f);if(u.pathname.startsWith('/store/'))r.setHeader('access-control-allow-origin','*');r.writeHead(200,{'content-type':TYPES[e]||'application/octet-stream','cache-control':e=='.woff2'||e=='.png'?'public, max-age=604800':'no-cache'});q.method=='HEAD'?r.end():fs.createReadStream(f).pipe(r)}
