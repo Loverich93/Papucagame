@@ -56,6 +56,9 @@ async function api(q,r,u){const id=who(q);
     const m=u.searchParams.get('m')=='levels'?'levels':'endlos',top=db.prepare(`SELECT id,name,land,${m} score FROM spieler s WHERE ${m}>0${F} ORDER BY ${m} DESC,am LIMIT 20`).all(...A).map(pub);
     const p=id&&db.prepare(`SELECT id,name,land,${m} score,am FROM spieler s WHERE id=?${F}`).get(id,...A);
     return json(r,200,{top,me:p&&p.score>0?pub(p,db.prepare(`SELECT COUNT(*) n FROM spieler s WHERE (${m}>? OR (${m}=? AND am<?))${F}`).get(p.score,p.score,p.am,...A).n):null,...x})}
+  // Laenderwertung der Woche: pro Tag die fuenf besten Tagesrunden jedes Landes. Nutzt nur vorhandene Tagespunkte, gesperrte Eintraege zaehlen nicht.
+  if(u.pathname=='/api/laender'&&q.method=='GET'){if(limit(q,'l',60))return json(r,429,{});const t=Date.parse(tag()),mo=t-((t/864e5+3)%7)*864e5,d=x=>new Date(x).toISOString().slice(0,10),w=(a,b)=>db.prepare(`SELECT land,SUM(p) score FROM (SELECT s.land,t.p,ROW_NUMBER() OVER (PARTITION BY t.tag,s.land ORDER BY t.p DESC) k FROM tage t JOIN spieler s ON s.id=t.id WHERE t.tag>=? AND t.tag<? AND s.land NOT IN ('','XX') AND s.id NOT IN (SELECT id FROM gesperrt)) WHERE k<=5 GROUP BY land ORDER BY score DESC,land`).all(a,b);
+    return json(r,200,{ab:d(mo),top:w(d(mo),d(mo+7*864e5)),vor:w(d(mo-7*864e5),d(mo))[0]?.land||''})}
   if(u.pathname=='/api/score'&&q.method=='POST'){if(!id)return json(r,400,{});if(limit(q,'s',40))return json(r,429,{});const b=await body(q);
     const name=String(b.name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);
     if(name.length<2||!int(b.endlos,MAX.endlos)||!int(b.levels,MAX.levels))return json(r,400,{});
