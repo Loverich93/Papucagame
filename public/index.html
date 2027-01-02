@@ -626,7 +626,7 @@ function intro(){S.mode='intro';S.ents=[];S.shots=[];S.fx=[];S.mess=[];S.dark=0;
 const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#d99a12"/><circle cx="12" cy="11" r="10" fill="#ffd23f"/><path d="M7 14V8l3.500 4L14 8v6" transform="translate(1.500 0)" fill="none" stroke="#a86f0a" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function earn(n,why){n=Math.round(n);T.coins=Math.min(1e6,T.coins+n);const nx=SKINS.filter(q=>!T.own.includes(q.id)).sort((a,b)=>a.pr-b.pr)[0],e=$('eC'),b=document.createElement('span');
   b.textContent=`+${n} Münzen${why?' ('+why+')':''}. `+(nx?T.coins>=nx.pr?`«${nx.n}» liegt für dich bereit!`:`Noch ${fmt(nx.pr-T.coins)} bis «${nx.n}».`:`Du hast ${fmt(T.coins)}.`);e.innerHTML=COIN;e.append(b);e.classList.toggle('can',!!nx&&T.coins>=nx.pr)}
-function quote(win){const q=pick(MAMA[win?'froh':'traurig']),b=document.createElement('small');b.textContent=q[1];$('mq').replaceChildren(`«${q[0]}»`,b)}
+function quote(win){try{for(const f of['60px "Titan One"','900 36px Nunito'])document.fonts.load(f,'šćčžđ a')}catch{}const q=pick(MAMA[win?'froh':'traurig']),b=document.createElement('small');b.textContent=q[1];$('mq').replaceChildren(`«${q[0]}»`,b)}
 function finishDay(win){S.mode='end';drag=null;S.win=win;const d=S.day.d,same=T.tag.d==d,old=same?T.tag.p:0,rec=S.pts>old,c=CH&&CH.d==d&&old<=CH.p?CH:null;
   if(win){S.pts+=Math.round(S.buf*150/10)*10;SFX.gold()}else{SFX.bad();SFX.end()}
   if(!same)T.tag={d,p:0,n:dayNo(T.tag.d||0)==dayNo(d)-1?T.tag.n+1:1};const neu=S.pts>T.tag.p;if(neu)T.tag.p=S.pts;earn(same?8+(neu?7:0):30+Math.min(7,T.tag.n)*5,same?'':'Tagesbonus');save();
@@ -673,8 +673,21 @@ async function board(){for(const[i,w]of[['tH','heute'],['tE','endlos'],['tL','le
   try{await send();const d=await call('/top?m='+w);if(w!=which)return;rows(d.top);if(d.me&&!d.top.some(q=>q.me))$('list').append(...(()=>{const old=[...$('list').children];rows([d.me]);const m=[...$('list').children];$('list').replaceChildren(...old);return m})());
     note(T.name?(own?w=='heute'?'Um Mitternacht beginnt eine neue Runde.':'':w=='heute'?'Spiel die heutige Runde, dann erscheinst du hier.':'Spiel eine Runde, dann erscheinst du hier.'):'Mit einem Spitznamen machst du mit. Name und Punkte sind für alle sichtbar.');if(!d.top.length&&T.name&&!own)note('Noch niemand da. Hol dir Platz 1!')}
   catch{note('Keine Verbindung. Deine Punkte werden später übertragen.')}}
-function share(){const t=S.daily?`Ich habe heute bei Mamageddon ${fmt(S.pts)} Punkte geholt (${S.day.n}). Schlag mich, wenn du kannst!`:S.endless?`Ich habe als Mama ${fmt(S.pts)} Punkte im Endlos-Modus geholt. Schaffst du mehr?`:S.win?`Ich habe Level ${S.i+1} bei Mamageddon mit ${fmt(S.pts)} Punkten geschafft. Schaffst du mehr?`:`Onkel & Co. haben mir bei Mamageddon das Buffet leergefressen. Hilf Mama!`,site=self.PAPUCA_SITE||(API?location.origin:''),url=site&&S.daily?`${site}/?d=${S.day.d}&p=${S.pts}&n=${encodeURIComponent(T.name||'Mama')}`:site,done=m=>$('e2').textContent=m;
-  const copy=()=>navigator.clipboard.writeText((t+' '+url).trim()).then(()=>done('Kopiert'),()=>done('Geht nicht'));if(NAT?.Share)NAT.Share.share({text:t,url}).catch(()=>{});else if(API&&navigator.share)navigator.share({text:t,url}).catch(e=>{if(e.name!='AbortError')copy()});else copy()}
+const KURZ=self.PAPUCA_KURZ||''; // schoene Adresse, sobald es sie gibt
+function card(){const v=document.createElement('canvas'),c=v.getContext('2d'),A=1080,B=1350;v.width=A;v.height=B;const win=S.win||S.endless||S.daily;
+  c.fillStyle=win?'#1f7478':'#c3261f';c.fillRect(0,0,A,B);c.save();c.translate(540,880);c.fillStyle=win?'#248388':'#d8453e';for(let i=0;i<14;i++){c.beginPath();c.moveTo(0,0);c.arc(0,0,1400,i*Math.PI/7,i*Math.PI/7+Math.PI/14);c.fill()}c.restore();
+  const t=(s,x,y,z,col,max=980)=>{c.font=z+'px "Titan One",Nunito,sans-serif';const w=c.measureText(s).width;if(w>max){z*=max/w;c.font=z+'px "Titan One",Nunito,sans-serif'}c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=z*.24;c.strokeStyle=INK;c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)};
+  poster(c,520,1190,3.5,win?'win':'lose');const g=c.createLinearGradient(0,930,0,1090);g.addColorStop(0,'#2b123000');g.addColorStop(1,INK);c.fillStyle=g;c.fillRect(0,930,A,B-930);
+  t('MAMAGEDDON',540,105,104,'#ffd23f');
+  t(S.daily?S.day.n:S.endless?'Endlos-Modus':`Level ${S.i+1}: ${L().n}`,540,212,50,'#fff');
+  if(win){t(fmt(S.pts),540,345,170,'#fff');t('Punkte',540,452,54,'#fff')}else t('Das Buffet ist leer!',540,350,96,'#fff');
+  const q=$('mq'),a=q.firstChild?.textContent||'',b=q.querySelector('small')?.textContent||'';
+  if(a){c.font='60px "Titan One"';let z=60,w=c.measureText(a).width;if(w>860){z*=860/w;w=860}c.font='900 36px Nunito';w=Math.max(w,Math.min(860,c.measureText(b).width))+90;c.save();c.translate(540,1010);c.rotate(-.02);c.fillStyle=INK;c.beginPath();c.roundRect(-w/2-8,-88,w+16,176,46);c.fill();c.fillStyle='#fff';c.beginPath();c.roundRect(-w/2,-80,w,160,40);c.fill();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#c3261f';c.font=z+'px "Titan One"';c.fillText(a,0,-22);c.fillStyle=INK;c.font='900 36px Nunito';c.fillText(b,0,40,860);c.restore()}
+  t(win?(T.name?`Schlägst du ${T.name}?`:'Schlag mich, wenn du kannst!'):'Hilf Mama!',540,1180,66,'#ffd23f');
+  c.font='900 40px Nunito';c.fillStyle='#fff';c.fillText(KURZ?'Gratis spielen: '+KURZ:'Gratis im Browser spielen',540,1268);return v}
+function cardFile(){const d=atob(card().toDataURL('image/jpeg',.9).split(',')[1]),u=new Uint8Array(d.length);for(let i=0;i<d.length;i++)u[i]=d.charCodeAt(i);return new File([u],'Mamageddon.jpg',{type:'image/jpeg'})}
+function share(){const t=S.daily?`Ich habe heute bei Mamageddon ${fmt(S.pts)} Punkte geholt (${S.day.n}). Schlag mich, wenn du kannst!`:S.endless?`Ich habe als Mama ${fmt(S.pts)} Punkte im Endlos-Modus geholt. Schaffst du mehr?`:S.win?`Ich habe Level ${S.i+1} bei Mamageddon mit ${fmt(S.pts)} Punkten geschafft. Schaffst du mehr?`:`Onkel & Co. haben mir bei Mamageddon das Buffet leergefressen. Hilf Mama!`,site=KURZ?'https://'+KURZ:self.PAPUCA_SITE||(API?location.origin:''),url=site&&S.daily?`${site}/?d=${S.day.d}&p=${S.pts}&n=${encodeURIComponent(T.name||'Mama')}`:site,done=m=>$('e2').textContent=m;
+  const copy=()=>navigator.clipboard.writeText((t+' '+url).trim()).then(()=>done('Kopiert'),()=>done('Geht nicht'));if(NAT?.Share)NAT.Share.share({text:t,url}).catch(()=>{});else if(API&&navigator.share){let o={text:t,url};try{const f=cardFile(),m={files:[f],text:(t+' '+url).trim()};if(navigator.canShare?.(m))o=m}catch{}navigator.share(o).catch(e=>{if(e.name!='AbortError')copy()})}else copy()}
 const thief=e=>!KIN[e.k].safe&&!KIN[e.k].bonus;
 function hud(){const l=L(),b=S.ents.find(e=>e.k=='stipe');$('lvl').textContent=S.daily?'Heute':S.endless?'Endlos':'Level '+(S.i+1);$('left').textContent=S.daily?Math.max(0,Math.ceil(DAYT-S.t)):S.endless?S.hits:l.goal=='kurve'?Math.max(0,l.n8-S.got):l.boss?(b?Math.max(0,b.hp):0):S.left+S.ents.filter(e=>thief(e)&&!e.hit).length;$('leftn').textContent=S.daily?'Sek.':S.endless?'Treffer':l.goal=='kurve'?'Kurven':l.boss?'Stipe':l.kafana?'Familie':'Diebe';
   const h=$('buf').lastChild;if(h.children.length!=S.max){h.replaceChildren();for(let i=0;i<S.max;i++){const c=document.createElement('canvas');c.width=c.height=81;const q=c.getContext('2d');q.scale(2.7,2.7);loot(q,kind(i),15,17);h.append(c)}}
@@ -871,7 +884,7 @@ if(API){const ua=navigator.userAgent,h=$('hint'),app=/TikTok|musical_ly|Bytedanc
   try{const k='papuca.tag',t=new Date(),f=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(),d=JSON.parse(localStorage.getItem(k)||'{}'),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1);if(!d.f){d.f=f(t);ev('neu')}else if(!d.b&&d.f==f(y)){d.b=1;ev('tag1')}localStorage.setItem(k,JSON.stringify(d))}catch{}}
 document.fonts?.load('20px "Titan One"').then(()=>paintRoom()).catch(()=>{});
 requestAnimationFrame(frame);
-window.papuca={SKINS,shoesFrom,shTab,S,DAYS,MAMA,dayOf,daily,finish,today,rows,SEATS,dbox,step,aimOf,launch,begin,intro,menu,T,LV,SHOES,DIFF,END,box,KIN,hand,view:()=>({K,G,W})};
+window.papuca={card,SKINS,shoesFrom,shTab,S,DAYS,MAMA,dayOf,daily,finish,today,rows,SEATS,dbox,step,aimOf,launch,begin,intro,menu,T,LV,SHOES,DIFF,END,box,KIN,hand,view:()=>({K,G,W})};
 }
 </script>
 </body>
