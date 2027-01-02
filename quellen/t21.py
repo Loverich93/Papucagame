@@ -36,8 +36,8 @@ try:
         print('Sprueche',g.evaluate("Object.values(papuca.MAMA).flat().length"),'verschieden',g.evaluate("new Set(Object.values(papuca.MAMA).flat().map(q=>q[1])).size"));g.evaluate("papuca.T.land='CH'")
         # Kleider
         g.evaluate('papuca.T.coins=130;papuca.menu()');g.screenshot(path='w1.png');g.click('#bSh');g.click('#tD');g.click('#Ddisco');soll('zu teuer',g.is_disabled('#skB'));g.screenshot(path='w2.png');soll('Vorschau aendert nichts',g.evaluate('papuca.T.skin'),'leo')
-        g.click('#tK');g.click('#Kmarkt');g.click('#skB');soll('Kleid gekauft',g.evaluate('[papuca.T.coins,papuca.T.kown,papuca.T.kleid]'),[10,['markt'],'markt']);g.click('#Kdorf');soll('Dorf gesperrt',[g.is_disabled('#skB'),g.inner_text('#skB')],[True,'Gibts für 25 Sterne']);g.click('#Kchefin');g.screenshot(path='w3.png')
-        g.reload();g.wait_for_timeout(500);soll('Kleid bleibt',g.evaluate('papuca.T.kleid'),'markt')
+        g.click('#tK');g.click('#Ksport');g.click('#skB');soll('Kleid gekauft',g.evaluate('[papuca.T.coins,papuca.T.kown,papuca.T.kleid]'),[10,['sport'],'sport']);g.click('#Kdorf');soll('Dorf gesperrt',[g.is_disabled('#skB'),g.inner_text('#skB')],[True,'Gibts für 25 Sterne']);g.click('#Kchefin');g.screenshot(path='w3.png')
+        g.reload();g.wait_for_timeout(500);soll('Kleid bleibt',g.evaluate('papuca.T.kleid'),'sport')
         # Wochenaufgaben
         g.evaluate("papuca.S.i=0;papuca.begin();Object.assign(papuca.S,{hits:200,dop:9,got:20,gold:7,maxC:12,gast:5,pts:4000});papuca.finish(true)");g.wait_for_timeout(200);a_=g.evaluate('papuca.aufg(papuca.WOCHE())');z=g.evaluate('papuca.T.wo.z');print([x['t'] for x in a_],z);g.screenshot(path='w4.png')
         g.evaluate("papuca.T.wo.z=[1e6,1e6,1e6].map((v,i)=>papuca.aufg(papuca.WOCHE())[i].n)");c0=g.evaluate('papuca.T.coins');g.click('#end [data-go]');soll('Menuetext',g.inner_text('#bWo'),'Wochenaufgaben: 3 von 3');g.click('#bWo');g.screenshot(path='w5.png')
@@ -56,6 +56,11 @@ try:
         # Mimik
         g.evaluate("""()=>{const c=document.createElement('canvas');c.width=1500;c.height=640;c.id='mm';const x=c.getContext('2d');x.fillStyle='#248388';x.fillRect(0,0,1500,640);x.scale(1.6,1.6);['bruder','tata','tante','cousin'].forEach((k,i)=>papuca.person(x,k,60+i*95,190,1.1,{hit:.3,fall:0,face:i,still:1}));['bruder','tata','tante','stipe'].forEach((k,i)=>papuca.person(x,k,480+i*110,190,1.1,{angst:1,still:1}));
           ['','schock','stolz','froh'].forEach((m,i)=>{x.save();x.translate(70+i*110,300);papuca.mug(x,.3,m);x.restore()});papuca.KLEIDER.forEach((k,i)=>{papuca.T.kleid=k.id;papuca.T.wo.st=3;x.save();papuca.poster(x,530+i*68,390,.33,'start');x.restore()});window.__b=c.toDataURL()}""");open('mimik.png','wb').write(__import__('base64').b64decode(g.evaluate("__b.split(',')[1]")))
+        # Spielbilder mit neuen Looks
+        for i,(k,d,l) in enumerate((('diva','glam',0),('turbo','hai',2),('riviera','hendl',5),('gold','rakete',4))):
+            q=neu(390,780,alt);q.evaluate("([k,d,l])=>{papuca.T.wo.st=3;papuca.T.stars[0]=Array(17).fill(3);papuca.T.kleid=k;papuca.T.skin=d;papuca.T.own.push(d);papuca.S.i=l;papuca.begin()}",[k,d,l]);q.wait_for_timeout(1900);q.evaluate("(()=>{const e=papuca.S.ents.find(e=>!e.hit),b=e?papuca.box(e):{x:200,t:300};papuca.launch({q:{x:b.x,y:b.t+30},c:.3})})()");q.wait_for_timeout(150);q.screenshot(path=f'z{i}.png')
+            if i<2:q.evaluate("papuca.S.pts=9000;papuca.finish(true)");q.wait_for_timeout(300);q.click('#e2');q.wait_for_timeout(500);q.screenshot(path=f'z{i+4}.png')
+        q=neu(390,780,alt);q.evaluate("papuca.T.coins=1200;papuca.shoesFrom('start','k')");q.click('#Kdiva');q.wait_for_timeout(200);q.screenshot(path='z6.png');q.click('#tD');q.click('#Dhendl');q.wait_for_timeout(200);q.screenshot(path='z7.png')
         # alle Groessen
         for w,h in((320,480),(320,568),(375,667),(430,932),(768,1024)):
             g=neu(w,h,alt)
@@ -69,3 +74,7 @@ q=Image.new('RGB',(9*262,560),'white')
 for i,f in enumerate(['w1','w2','w3','w4','w5','w6','w7','w8start','w8woche']):
     m=Image.open(f+'.png').convert('RGB');m.thumbnail((256,560));q.paste(m,(i*262,0))
 q.save('w.png')
+q=Image.new('RGB',(8*272,535),'white')
+for i in range(8):
+    m=Image.open(f'z{i}.png').convert('RGB');m.thumbnail((268,535));q.paste(m,(i*272,0))
+q.save('z.png')
