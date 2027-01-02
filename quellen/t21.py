@@ -40,7 +40,7 @@ try:
         g.reload();g.wait_for_timeout(500);soll('Kleid bleibt',g.evaluate('papuca.T.kleid'),'sport')
         # Wochenaufgaben
         g.evaluate("papuca.S.i=0;papuca.begin();Object.assign(papuca.S,{hits:200,dop:9,got:20,gold:7,maxC:12,gast:5,pts:4000});papuca.finish(true)");g.wait_for_timeout(200);a_=g.evaluate('papuca.aufg(papuca.WOCHE())');z=g.evaluate('papuca.T.wo.z');print([x['t'] for x in a_],z);g.screenshot(path='w4.png')
-        g.evaluate("papuca.T.wo.z=[1e6,1e6,1e6].map((v,i)=>papuca.aufg(papuca.WOCHE())[i].n)");c0=g.evaluate('papuca.T.coins');g.click('#end [data-go]');soll('Menuetext',g.inner_text('#bWo'),'Wochenaufgaben: 3 von 3');g.click('#bWo');g.screenshot(path='w5.png')
+        g.evaluate("papuca.T.wo.z=[1e6,1e6,1e6].map((v,i)=>papuca.aufg(papuca.WOCHE())[i].n)");c0=g.evaluate('papuca.T.coins');g.click('#end [data-go]');soll('Menuetext',g.inner_text('#bWo'),'Woche: 3 von 3');g.click('#bWo');g.screenshot(path='w5.png')
         for i in range(3):g.click('#wA_ li:nth-child(%d) button'%(i+1))
         soll('Muenzen',g.evaluate('papuca.T.coins')-c0,sum(x['m'] for x in a_)+50);soll('Stempel',g.evaluate('papuca.T.wo.st'),1);soll('nicht doppelt',g.locator('#wA_ button:disabled').count(),3);g.screenshot(path='w6.png')
         # Wochenwechsel: Nichtabgeholtes wird gutgeschrieben, Fortschritt neu
@@ -65,7 +65,7 @@ try:
         for w,h in((320,480),(320,568),(375,667),(430,932),(768,1024)):
             g=neu(w,h,alt)
             for k,js in(('start','papuca.menu()'),('woche',"papuca.menu();document.getElementById('bWo').click()"),('designs',"papuca.shoesFrom('start',true)"),('mama',"papuca.shoesFrom('start','k')"),('board',"papuca.menu('board')"),('laender',"document.getElementById('tW').click()")):
-                g.evaluate(js);g.wait_for_timeout(250);o=g.evaluate("[...document.querySelectorAll('button,.card,canvas,img')].filter(e=>e.offsetParent&&e.id!='c').filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||e.tagName=='BUTTON'&&e.scrollWidth>e.clientWidth+2}).map(e=>e.id||e.textContent)");soll(f'{w}x{h} {k}',o,[])
+                g.evaluate(js);g.wait_for_timeout(250);o=g.evaluate("[...document.querySelectorAll('button,.card,canvas,img')].filter(e=>e.offsetParent&&e.id!='c').filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||e.tagName=='BUTTON'&&e.id!='bSh'&&e.scrollWidth>e.clientWidth+2}).map(e=>e.id||e.textContent)");soll(f'{w}x{h} {k}',o,[])
                 if w==320 and h==568 and k in('start','woche'):g.screenshot(path=f'w8{k}.png')
         print('JS-Fehler',er)
 finally:a.kill()

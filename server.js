@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS verbunden(id TEXT PRIMARY KEY,weg TEXT NOT NULL DEFAU
 if(!db.prepare('PRAGMA table_info(spieler)').all().some(c=>c.name=='land'))db.exec("ALTER TABLE spieler ADD COLUMN land TEXT NOT NULL DEFAULT ''");
 const LAND=new Set(['','BA','DE','XK','HR','ME','MK','AT','CH','RS','SI','XX']);
 const tag=(ms=Date.now())=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}); // Tagesrunde wechselt um Mitternacht Schweizer Zeit
-const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1','kauf','teilen','tt','ig','ad']),WEG={'/tiktok':'tt','/instagram':'ig','/ads':'ad'};
+const MAX={endlos:2e6,levels:2e6},EV=new Set(['start','win','lose','neu','tag1','kauf','teilen','tt','ig','ad']),WEG={'/tiktok':'tt','/instagram':'ig','/ads':'ad'};
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
 // Namensfilter: Akzente, Zahlen statt Buchstaben, Trennzeichen und gedehnte Buchstaben helfen nicht beim Umgehen
 const dehn=w=>[...w].map(c=>c+'+').join('');
@@ -92,7 +92,7 @@ async function api(q,r,u){const id=who(q);
     if(q.method=='POST'){const b=await body(q),p=suche(b.r);if(!p)return json(r,404,{});if(b.was=='sperren')db.prepare('INSERT OR IGNORE INTO gesperrt VALUES(?,?)').run(p.id,new Date().toISOString());else if(b.was=='ok'){db.prepare('DELETE FROM gesperrt WHERE id=?').run(p.id);db.prepare('DELETE FROM meldungen WHERE id=?').run(p.id)}return json(r,200,{ok:1})}
     const h=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),a=db.prepare('SELECT m.id,m.name,COUNT(*) n,MAX(m.am) am,g.id g FROM meldungen m JOIN spieler s ON s.id=m.id LEFT JOIN gesperrt g ON g.id=m.id GROUP BY m.id,m.name ORDER BY am DESC LIMIT 200').all();
     r.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return r.end('<!doctype html><html lang="de"><meta name="viewport" content="width=device-width"><title>Meldungen</title><style>body{font:17px system-ui;margin:20px}button{padding:10px;margin:4px}</style><h1>Gemeldete Namen</h1>'+(a.map(m=>`<p><b>${h(m.name)}</b>: ${m.n}× gemeldet, zuletzt ${h(m.am.slice(0,16).replace('T',' '))} UTC${m.g?', gesperrt':''}<br><button data-r="${ref(m.id)}" data-w="sperren">Sperren</button><button data-r="${ref(m.id)}" data-w="ok">In Ordnung</button></p>`).join('')||'<p>Keine Meldungen.</p>')+'<script>document.onclick=async e=>{const d=e.target.dataset;if(d.r){await fetch(location.href,{method:"POST",body:JSON.stringify({r:d.r,was:d.w})});location.reload()}}</script>')}
-  if(u.pathname=='/api/ev'&&q.method=='POST'){if(limit(q,'e',120))return json(r,429,{});const b=await body(q);if(!EV.has(b.e)||!int(b.lv,20)||!int(b.diff,2))return json(r,400,{});
+  if(u.pathname=='/api/ev'&&q.method=='POST'){if(limit(q,'e',120))return json(r,429,{});const b=await body(q);if(!EV.has(b.e)||!int(b.lv,40)||!int(b.diff,2))return json(r,400,{});
     db.prepare('INSERT INTO zahlen VALUES(?,?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1').run(new Date().toISOString().slice(0,10),b.e,b.lv,b.diff);return json(r,200,{ok:1})}
   if(u.pathname=='/api/zahlen'&&KEY&&u.searchParams.get('key')===KEY)return json(r,200,db.prepare('SELECT * FROM zahlen ORDER BY tag DESC,e,lv,diff').all());
   json(r,404,{})}
