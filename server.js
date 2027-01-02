@@ -6,7 +6,9 @@ db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS spieler(id TEXT PRIMARY KEY,name TEXT NOT NULL,endlos INTEGER NOT NULL DEFAULT 0,levels INTEGER NOT NULL DEFAULT 0,am TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS i1 ON spieler(endlos DESC);CREATE INDEX IF NOT EXISTS i2 ON spieler(levels DESC);
 CREATE TABLE IF NOT EXISTS zahlen(tag TEXT,e TEXT,lv INTEGER,diff INTEGER,n INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(tag,e,lv,diff));
-CREATE TABLE IF NOT EXISTS tage(tag TEXT,id TEXT,p INTEGER NOT NULL,am TEXT NOT NULL,PRIMARY KEY(tag,id));`);
+CREATE TABLE IF NOT EXISTS tage(tag TEXT,id TEXT,p INTEGER NOT NULL,am TEXT NOT NULL,PRIMARY KEY(tag,id));
+CREATE TABLE IF NOT EXISTS meldungen(id TEXT,von TEXT,name TEXT NOT NULL,am TEXT NOT NULL,PRIMARY KEY(id,von,name));
+CREATE TABLE IF NOT EXISTS gesperrt(id TEXT PRIMARY KEY,am TEXT NOT NULL);`);
 if(!db.prepare('PRAGMA table_info(spieler)').all().some(c=>c.name=='land'))db.exec("ALTER TABLE spieler ADD COLUMN land TEXT NOT NULL DEFAULT ''");
 const LAND=new Set(['','BA','DE','XK','HR','ME','MK','AT','CH','RS','SI','XX']);
 const tag=(ms=Date.now())=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}); // Tagesrunde wechselt um Mitternacht Schweizer Zeit
@@ -20,12 +22,16 @@ const limit=(q,k,m)=>{const ip=q.headers['x-real-ip']||q.socket.remoteAddress,a=
 const json=(r,c,o)=>{r.writeHead(c,{'content-type':'application/json','cache-control':'no-store'});r.end(JSON.stringify(o))};
 const body=q=>new Promise((ok,no)=>{let s='';q.on('data',d=>{s+=d;if(s.length>2000){no(413);q.destroy()}});q.on('end',()=>{try{const o=JSON.parse(s);o&&typeof o=='object'?ok(o):no(400)}catch{no(400)}});q.on('error',()=>no(400))});
 const who=q=>{const i=String(q.headers['x-id']||'');return/^[0-9a-f-]{32,36}$/i.test(i)?crypto.createHash('sha256').update(i).digest('hex'):null};
+const ref=id=>crypto.createHash('sha256').update('r'+id).digest('hex').slice(0,16); // oeffentliches Zeichen fuer einen Eintrag, ohne die Kennung zu verraten
+const suche=r=>/^[0-9a-f]{16}$/.test(r||'')?db.prepare('SELECT id,name FROM spieler').all().find(p=>ref(p.id)===r):null;
+// Gesperrt oder von drei Spielern gemeldet: nur noch ein neutraler Name
+const zeig=p=>db.prepare('SELECT 1 x FROM gesperrt WHERE id=?').get(p.id)||db.prepare('SELECT COUNT(*) n FROM meldungen WHERE id=? AND name=?').get(p.id,p.name).n>=3?'Finkenfan':p.name;
 const int=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;
 async function api(q,r,u){const id=who(q);
-  if(u.pathname=='/api/top'&&q.method=='GET'){if(u.searchParams.get('m')=='heute'){const t=tag(),a=db.prepare('SELECT t.id,name,land,p score FROM tage t JOIN spieler s ON s.id=t.id WHERE tag=? ORDER BY p DESC,t.am').all(t),pub=(p,i)=>({rank:i+1,name:p.name,land:p.land,score:p.score,me:p.id===id}),k=a.findIndex(p=>p.id===id);
+  if(u.pathname=='/api/top'&&q.method=='GET'){if(u.searchParams.get('m')=='heute'){const t=tag(),a=db.prepare('SELECT t.id,name,land,p score FROM tage t JOIN spieler s ON s.id=t.id WHERE tag=? ORDER BY p DESC,t.am').all(t),pub=(p,i)=>({rank:i+1,ref:ref(p.id),name:zeig(p),land:p.land,score:p.score,me:p.id===id}),k=a.findIndex(p=>p.id===id);
       return json(r,200,{top:a.slice(0,20).map(pub),me:k<0?null:pub(a[k],k),n:a.length})}
     const m=u.searchParams.get('m')=='levels'?'levels':'endlos';
-    const top=db.prepare(`SELECT id,name,land,${m} score FROM spieler WHERE ${m}>0 ORDER BY ${m} DESC,am LIMIT 20`).all().map((p,i)=>({rank:i+1,name:p.name,land:p.land,score:p.score,me:p.id===id}));
+    const top=db.prepare(`SELECT id,name,land,${m} score FROM spieler WHERE ${m}>0 ORDER BY ${m} DESC,am LIMIT 20`).all().map((p,i)=>({rank:i+1,ref:ref(p.id),name:zeig(p),land:p.land,score:p.score,me:p.id===id}));
     const p=id&&db.prepare(`SELECT name,land,${m} score,am FROM spieler WHERE id=?`).get(id);
     const me=p&&p.score>0?{rank:db.prepare(`SELECT COUNT(*) n FROM spieler WHERE ${m}>? OR (${m}=? AND am<?)`).get(p.score,p.score,p.am).n+1,name:p.name,land:p.land,score:p.score,me:true}:null;return json(r,200,{top,me})}
   if(u.pathname=='/api/score'&&q.method=='POST'){if(!id)return json(r,400,{});if(limit(q,'s',40))return json(r,429,{});const b=await body(q);
@@ -34,7 +40,13 @@ async function api(q,r,u){const id=who(q);
     db.prepare(`INSERT INTO spieler(id,name,endlos,levels,am) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,am=CASE WHEN excluded.endlos>endlos OR excluded.levels>levels THEN excluded.am ELSE am END,endlos=MAX(endlos,excluded.endlos),levels=MAX(levels,excluded.levels)`).run(id,BAD.test(name.replace(/[ ._-]/g,''))?'Finkenfan':name,b.endlos,b.levels,new Date().toISOString());
     if(typeof b.land=='string'&&LAND.has(b.land))db.prepare('UPDATE spieler SET land=? WHERE id=?').run(b.land,id);
     const t=b.tag;if(t&&int(t.p,1e5)&&t.p>0&&(t.d===tag()||t.d===tag(Date.now()-3e5)))db.prepare('INSERT INTO tage VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET am=CASE WHEN excluded.p>p THEN excluded.am ELSE am END,p=MAX(p,excluded.p)').run(t.d,id,t.p,new Date().toISOString());return json(r,200,{ok:1})}
-  if(u.pathname=='/api/me'&&q.method=='DELETE'){if(!id)return json(r,400,{});db.prepare('DELETE FROM spieler WHERE id=?').run(id);db.prepare('DELETE FROM tage WHERE id=?').run(id);return json(r,200,{ok:1})}
+  if(u.pathname=='/api/me'&&q.method=='DELETE'){if(!id)return json(r,400,{});db.prepare('DELETE FROM spieler WHERE id=?').run(id);db.prepare('DELETE FROM tage WHERE id=?').run(id);db.prepare('DELETE FROM meldungen WHERE id=? OR von=?').run(id,id);return json(r,200,{ok:1})}
+  if(u.pathname=='/api/melden'&&q.method=='POST'){if(!id)return json(r,400,{});if(limit(q,'m',10))return json(r,429,{});const p=suche((await body(q)).r);if(!p||p.id===id)return json(r,404,{});
+    db.prepare('INSERT OR IGNORE INTO meldungen VALUES(?,?,?,?)').run(p.id,id,p.name,new Date().toISOString());return json(r,200,{ok:1})}
+  if(u.pathname=='/api/meldungen'&&KEY&&u.searchParams.get('key')===KEY){
+    if(q.method=='POST'){const b=await body(q),p=suche(b.r);if(!p)return json(r,404,{});if(b.was=='sperren')db.prepare('INSERT OR IGNORE INTO gesperrt VALUES(?,?)').run(p.id,new Date().toISOString());else if(b.was=='ok'){db.prepare('DELETE FROM gesperrt WHERE id=?').run(p.id);db.prepare('DELETE FROM meldungen WHERE id=?').run(p.id)}return json(r,200,{ok:1})}
+    const h=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),a=db.prepare('SELECT m.id,m.name,COUNT(*) n,MAX(m.am) am,g.id g FROM meldungen m JOIN spieler s ON s.id=m.id LEFT JOIN gesperrt g ON g.id=m.id GROUP BY m.id,m.name ORDER BY am DESC LIMIT 200').all();
+    r.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return r.end('<!doctype html><html lang="de"><meta name="viewport" content="width=device-width"><title>Meldungen</title><style>body{font:17px system-ui;margin:20px}button{padding:10px;margin:4px}</style><h1>Gemeldete Namen</h1>'+(a.map(m=>`<p><b>${h(m.name)}</b>: ${m.n}× gemeldet, zuletzt ${h(m.am.slice(0,16).replace('T',' '))} UTC${m.g?', gesperrt':''}<br><button data-r="${ref(m.id)}" data-w="sperren">Sperren</button><button data-r="${ref(m.id)}" data-w="ok">In Ordnung</button></p>`).join('')||'<p>Keine Meldungen.</p>')+'<script>document.onclick=async e=>{const d=e.target.dataset;if(d.r){await fetch(location.href,{method:"POST",body:JSON.stringify({r:d.r,was:d.w})});location.reload()}}</script>')}
   if(u.pathname=='/api/ev'&&q.method=='POST'){if(limit(q,'e',120))return json(r,429,{});const b=await body(q);if(!EV.has(b.e)||!int(b.lv,20)||!int(b.diff,2))return json(r,400,{});
     db.prepare('INSERT INTO zahlen VALUES(?,?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1').run(new Date().toISOString().slice(0,10),b.e,b.lv,b.diff);return json(r,200,{ok:1})}
   if(u.pathname=='/api/zahlen'&&KEY&&u.searchParams.get('key')===KEY)return json(r,200,db.prepare('SELECT * FROM zahlen ORDER BY tag DESC,e,lv,diff').all());
