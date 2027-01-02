@@ -42,7 +42,10 @@ const schl=n=>glatt(n).replace(/[^\p{L}\p{N}]/gu,'')||n;
 const belegt=(n,id)=>!!db.prepare('SELECT 1 x FROM spieler WHERE schl=? AND id<>?').get(schl(n),id);
 const eindeutig=(n,id)=>{if(!belegt(n,id))return n;const hat=db.prepare('SELECT name,schl FROM spieler WHERE id=?').get(id),st=i=>n.slice(0,14-String(i).length-1).trim()+' '+i;
   if(hat?.schl&&/ \d+$/.test(hat.name)&&hat.name==st(+hat.name.split(' ').pop()))return hat.name;for(let i=2;i<100000;i++)if(!belegt(st(i),id))return st(i)};
-for(const p of db.prepare("SELECT id,name FROM spieler WHERE schl='' ORDER BY am").all()){const n=eindeutig(p.name,p.id);db.prepare('UPDATE spieler SET name=?,schl=? WHERE id=?').run(n,schl(n),p.id)}
+// Meldungen haengen am Namen: aendert sich nur Zusatz, Schreibweise oder Akzent, wandern sie mit, sonst waere ein ausgeblendeter Name wieder sichtbar
+const stamm=n=>schl(n.replace(/ \d+$/,'')).slice(0,11);
+const umzug=(id,alt,neu)=>{if(alt!==neu&&stamm(alt)===stamm(neu))db.prepare('UPDATE OR IGNORE meldungen SET name=? WHERE id=? AND name=?').run(neu,id,alt)};
+for(const p of db.prepare("SELECT id,name FROM spieler WHERE schl='' ORDER BY am").all()){const n=eindeutig(p.name,p.id);umzug(p.id,p.name,n);db.prepare('UPDATE spieler SET name=?,schl=? WHERE id=?').run(n,schl(n),p.id)}
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS spieler_schl ON spieler(schl) WHERE schl<>''");
 const neuerCode=n=>Array.from({length:n},()=>'BCDFGHJKLMNPQRSTVWXZ23456789'[crypto.randomInt(28)]).join(''); // ohne Vokale, damit keine Woerter entstehen
 const geraete=new Map();setInterval(()=>{for(const[k,v]of geraete)if(v.bis<Date.now())geraete.delete(k)},60000).unref(); // Codes nur im Arbeitsspeicher
@@ -63,7 +66,7 @@ async function api(q,r,u){const id=who(q);
     const name=String(b.name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);
     if(name.length<2||!int(b.endlos,MAX.endlos)||!int(b.levels,MAX.levels))return json(r,400,{});
     if(db.prepare("SELECT 1 x FROM verbunden WHERE id=? AND weg<>''").get(id))return json(r,410,{}); // auf einem verbundenen Geraet geloescht
-    const nm=eindeutig(BAD.test(name)?'Finkenfan':name,id);
+    const nm=eindeutig(BAD.test(name)?'Finkenfan':name,id),hat=db.prepare('SELECT name FROM spieler WHERE id=?').get(id);if(hat)umzug(id,hat.name,nm);
     db.prepare(`INSERT INTO spieler(id,name,schl,endlos,levels,am) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,schl=excluded.schl,am=CASE WHEN excluded.endlos>endlos OR excluded.levels>levels THEN excluded.am ELSE am END,endlos=MAX(endlos,excluded.endlos),levels=MAX(levels,excluded.levels)`).run(id,nm,schl(nm),b.endlos,b.levels,new Date().toISOString());
     if(typeof b.land=='string'&&LAND.has(b.land))db.prepare('UPDATE spieler SET land=? WHERE id=?').run(b.land,id);
     const t=b.tag;if(t&&int(t.p,1e5)&&t.p>0&&(t.d===tag()||t.d===tag(Date.now()-3e5)))db.prepare('INSERT INTO tage VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET am=CASE WHEN excluded.p>p THEN excluded.am ELSE am END,p=MAX(p,excluded.p)').run(t.d,id,t.p,new Date().toISOString());return json(r,200,{ok:1,name:nm})}
