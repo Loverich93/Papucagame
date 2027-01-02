@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mamageddon</title>
-<meta name="claude:search" content="Mamageddon: ein lustiges Wurfspiel fürs Handy: Du bist Mama und wirfst mit einem Wisch Finken (Hausschuhe, Papuče) auf die Verwandtschaft, die das Sonntagsbuffet klaut. Siebzehn Levels, Endlos-Modus, drei Schwierigkeitsgrade, Schuhschrank mit sechs Finken-Modellen, Sterne und Rekorde. Bunte Cartoon-Stube, Arcade-Spiel, Slipper-Throwing-Game.">
+<meta name="claude:search" content="Mamageddon: ein lustiges Wurfspiel fürs Handy: Du bist Mama und wirfst mit einem Wisch Finken (Hausschuhe, Papuče) auf die Verwandtschaft, die das Sonntagsbuffet klaut. Siebzehn Levels, Endlos-Modus, drei Schwierigkeitsgrade, Garderobe mit sechs Finken-Modellen, Sterne und Rekorde. Bunte Cartoon-Stube, Arcade-Spiel, Slipper-Throwing-Game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <!--WEB-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@700;900&display=swap">
@@ -112,7 +112,7 @@ li b{font-weight:900;color:var(--plum)}
     <button class="s breit" id="bUe" hidden>Ich kenne das Spiel schon</button>
     <button class="s breit" id="bWo" hidden></button>
     <ul id="rek" aria-label="Deine Bestleistungen" hidden></ul>
-    <div class="row"><button class="s" id="bLv">Levels</button><button class="s" id="bSh">Schuhe</button><button class="s" id="bBo">Rangliste</button></div>
+    <div class="row"><button class="s" id="bLv">Levels</button><button class="s" id="bSh">Garderobe</button><button class="s" id="bBo">Rangliste</button></div>
     <p class="note" id="hint" hidden></p>
     <p class="note" id="priv" hidden><button class="lnk" id="bPr">Datenschutz</button></p>
   </div></section>
@@ -124,7 +124,7 @@ li b{font-weight:900;color:var(--plum)}
     <div id="lv"></div>
   </div></section>
   <section class="over" id="shoes" hidden><div class="card">
-    <div class="top"><h2>Schuhschrank</h2><button class="s" id="shOk">Fertig</button></div>
+    <div class="top"><h2>Garderobe</h2><button class="s" id="shOk">Fertig</button></div>
     <div class="seg" id="shT" style="margin-top:0"><button id="tM" aria-pressed="true">Schuhe</button><button id="tD" aria-pressed="false">Designs</button><button id="tK" aria-pressed="false">Mama</button></div>
     <div id="pM"><div id="slots"></div>
     <div id="rack"></div></div>
@@ -801,7 +801,7 @@ function finishDay(win){S.mode='end';drag=null;S.win=win;const d=S.day.d,same=T.
 function finish(win){if(S.daily)return finishDay(win);quote(win||S.endless);S.mode='end';drag=null;const lost=S.max-S.buf,l=L(),st=win?l.goal=='brav'?S.noise+lost<1?3:S.noise+lost<=2?2:1:l.goal=='leise'?S.noise+lost<=1?3:S.noise+lost<=noiseMax()/2?2:1:l.cake?lost==0?3:lost==1?2:1:lost==0?3:lost<=2?2:1:0;S.win=win;let rec=false,txt='';
   if(win){S.pts+=Math.round((S.buf*(1500/S.max)+st*500)*D().pt/10)*10;SFX.gold();const had=S.had0=total();T.stars[S.diff][S.i]=Math.max(T.stars[S.diff][S.i]||0,st);rec=S.pts>(T.best[S.i]||0);if(rec)T.best[S.i]=S.pts;
     const neu=MODELS.filter(m=>SHOES[m].stars>had&&SHOES[m].stars<=total()).map(m=>SHOES[m].name);
-    txt=(l.goal=='brav'?S.noise?`Ruža ist ${S.noise}-mal etwas aufgefallen.`:'Ruža findet dich ganz reizend!':l.kafana?lost?`${S.buf} von ${S.max} Geldscheinen gerettet.`:'Das ganze Haushaltsgeld ist noch da!':l.cake?lost==0?'Die Torte ist noch ganz!':`${S.buf} von ${S.max} Stück Torte gerettet.`:l.goal=='leise'?S.noise?`Grosi hat ${S.noise}-mal geblinzelt, schläft aber weiter.`:'Grosi hat nichts gemerkt!':lost==0?'Kein einziges Gericht verloren.':`${S.buf} von ${S.max} Gerichten gerettet.`)+(st==3&&S.i>1&&S.diff<2?` Bereit für «${DIFF[S.diff+1].n}»?`:'')+(neu.length?` Neu im Schuhschrank: ${neu.join(', ')}!`:'')}
+    txt=(l.goal=='brav'?S.noise?`Ruža ist ${S.noise}-mal etwas aufgefallen.`:'Ruža findet dich ganz reizend!':l.kafana?lost?`${S.buf} von ${S.max} Geldscheinen gerettet.`:'Das ganze Haushaltsgeld ist noch da!':l.cake?lost==0?'Die Torte ist noch ganz!':`${S.buf} von ${S.max} Stück Torte gerettet.`:l.goal=='leise'?S.noise?`Grosi hat ${S.noise}-mal geblinzelt, schläft aber weiter.`:'Grosi hat nichts gemerkt!':lost==0?'Kein einziges Gericht verloren.':`${S.buf} von ${S.max} Gerichten gerettet.`)+(st==3&&S.i>1&&S.diff<2?` Bereit für «${DIFF[S.diff+1].n}»?`:'')+(neu.length?` Neu in der Garderobe: ${neu.join(', ')}!`:'')}
   else{SFX.bad();SFX.end();const boss=S.ents.find(e=>e.k=='stipe'),n=S.left+S.ents.filter(e=>thief(e)&&!e.hit).length;
     if(S.endless){rec=S.pts>T.endless;if(rec)T.endless=S.pts;txt=`${S.hits} Treffer in ${Math.round(S.t)} Sekunden.`+(rec?'':` Dein Rekord: ${fmt(T.endless)}.`)}
     else txt=(S.woke==2?'Wirf nur, wenn sie dir den Rücken zudreht.':S.woke?'Jetzt gibts eine Predigt für alle. Warte, bis du sicher triffst.':l.goal=='kurve'?`Dir fehlten noch ${l.n8-S.got} Kurventreffer.`:boss?`Onkel Stipe hätte noch ${boss.hp} Treffer gebraucht.`:n<=3?`So knapp! Nur noch ${n} ${n==1?'Dieb':'Diebe'}.`:`Es fehlten noch ${n} Diebe.`)+(S.diff&&++S.fails>1?` Zu schwer? «${DIFF[S.diff-1].n}» ist einen Versuch wert.`:'')}
