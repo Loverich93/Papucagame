@@ -14,7 +14,14 @@ const LAND=new Set(['','BA','DE','XK','HR','ME','MK','AT','CH','RS','SI','XX']);
 const tag=(ms=Date.now())=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}); // Tagesrunde wechselt um Mitternacht Schweizer Zeit
 const MAX={endlos:2e6,levels:1.1e6},EV=new Set(['start','win','lose','neu','tag1','kauf','teilen','tt','ig','ad']),WEG={'/tiktok':'tt','/instagram':'ig','/ads':'ad'};
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
-const BAD=/hitler|nazi|nigg|faggot|hurensohn|fotze|kurva|kurac|picka|pička|jebem|jebi|porn|fuck|siegheil/i;
+// Namensfilter: Akzente, Zahlen statt Buchstaben, Trennzeichen und gedehnte Buchstaben helfen nicht beim Umgehen
+const dehn=w=>[...w].map(c=>c+'+').join('');
+const TEIL='hitler siegheil nigger nigga faggot fuck cunt bitch whore motherf bastard porn penis vagina hurensohn fotze ficken ficker gefickt wichser wixer nutte schlampe schwuchtel missgeburt kanake zigeuner arschloch scheiss mutterfick vergasen kurva kurvin kurac kurcina picka picku pizda jebem jebote jebiga jebac jebat jeban govno sranje cetnik chetnik ustasa ustase balija siptar shiptar holocaust terrorist'.split(' ').map(dehn).join('|');
+const WORT='nazi nazis hure huren neger arsch fick schwanz spast sex sexy dick cock slut kike retard rape anal peder pederu jebi kkk isis'.split(' ').map(dehn).join('|');
+const BAD1=new RegExp(TEIL),BAD2=new RegExp('(^|[^a-z])('+WORT+')([^a-z]|$)');
+const glatt=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/ß/g,'ss');
+const leet=n=>n.replace(/[013457]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t'})[c]);
+const BAD={test:n=>{const g=glatt(String(n));return[g,leet(g)].some(x=>BAD1.test(x.replace(/[^a-z]/g,''))||BAD2.test(x)||/^(.[ ._-])+.$/.test(x)&&BAD2.test(x.replace(/[^a-z]/g,'')))}};
 const APPS=new Set(['capacitor://localhost']); // die iOS-App
 const putz=()=>db.prepare('DELETE FROM tage WHERE tag<?').run(tag(Date.now()-30*864e5));putz();setInterval(putz,864e5).unref();
 const hits=new Map();setInterval(()=>hits.clear(),60000).unref();
@@ -25,7 +32,7 @@ const who=q=>{const i=String(q.headers['x-id']||'');return/^[0-9a-f-]{32,36}$/i.
 const ref=id=>crypto.createHash('sha256').update('r'+id).digest('hex').slice(0,16); // oeffentliches Zeichen fuer einen Eintrag, ohne die Kennung zu verraten
 const suche=r=>/^[0-9a-f]{16}$/.test(r||'')?db.prepare('SELECT id,name FROM spieler').all().find(p=>ref(p.id)===r):null;
 // Gesperrt oder von drei Spielern gemeldet: nur noch ein neutraler Name
-const zeig=p=>db.prepare('SELECT 1 x FROM gesperrt WHERE id=?').get(p.id)||db.prepare('SELECT COUNT(*) n FROM meldungen WHERE id=? AND name=?').get(p.id,p.name).n>=3?'Finkenfan':p.name;
+const zeig=p=>BAD.test(p.name)||db.prepare('SELECT 1 x FROM gesperrt WHERE id=?').get(p.id)||db.prepare('SELECT COUNT(*) n FROM meldungen WHERE id=? AND name=?').get(p.id,p.name).n>=3?'Finkenfan':p.name;
 const int=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;
 async function api(q,r,u){const id=who(q);
   if(u.pathname=='/api/top'&&q.method=='GET'){if(u.searchParams.get('m')=='heute'){const t=tag(),a=db.prepare('SELECT t.id,name,land,p score FROM tage t JOIN spieler s ON s.id=t.id WHERE tag=? ORDER BY p DESC,t.am').all(t),pub=(p,i)=>({rank:i+1,ref:ref(p.id),name:zeig(p),land:p.land,score:p.score,me:p.id===id}),k=a.findIndex(p=>p.id===id);
@@ -37,7 +44,7 @@ async function api(q,r,u){const id=who(q);
   if(u.pathname=='/api/score'&&q.method=='POST'){if(!id)return json(r,400,{});if(limit(q,'s',40))return json(r,429,{});const b=await body(q);
     const name=String(b.name||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);
     if(name.length<2||!int(b.endlos,MAX.endlos)||!int(b.levels,MAX.levels))return json(r,400,{});
-    db.prepare(`INSERT INTO spieler(id,name,endlos,levels,am) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,am=CASE WHEN excluded.endlos>endlos OR excluded.levels>levels THEN excluded.am ELSE am END,endlos=MAX(endlos,excluded.endlos),levels=MAX(levels,excluded.levels)`).run(id,BAD.test(name.replace(/[ ._-]/g,''))?'Finkenfan':name,b.endlos,b.levels,new Date().toISOString());
+    db.prepare(`INSERT INTO spieler(id,name,endlos,levels,am) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,am=CASE WHEN excluded.endlos>endlos OR excluded.levels>levels THEN excluded.am ELSE am END,endlos=MAX(endlos,excluded.endlos),levels=MAX(levels,excluded.levels)`).run(id,BAD.test(name)?'Finkenfan':name,b.endlos,b.levels,new Date().toISOString());
     if(typeof b.land=='string'&&LAND.has(b.land))db.prepare('UPDATE spieler SET land=? WHERE id=?').run(b.land,id);
     const t=b.tag;if(t&&int(t.p,1e5)&&t.p>0&&(t.d===tag()||t.d===tag(Date.now()-3e5)))db.prepare('INSERT INTO tage VALUES(?,?,?,?) ON CONFLICT DO UPDATE SET am=CASE WHEN excluded.p>p THEN excluded.am ELSE am END,p=MAX(p,excluded.p)').run(t.d,id,t.p,new Date().toISOString());return json(r,200,{ok:1})}
   if(u.pathname=='/api/me'&&q.method=='DELETE'){if(!id)return json(r,400,{});db.prepare('DELETE FROM spieler WHERE id=?').run(id);db.prepare('DELETE FROM tage WHERE id=?').run(id);db.prepare('DELETE FROM meldungen WHERE id=? OR von=?').run(id,id);return json(r,200,{ok:1})}
@@ -57,7 +64,7 @@ http.createServer(async(q,r)=>{r.setHeader('x-content-type-options','nosniff');r
   try{const u=new URL(q.url,'http://x');if(u.pathname.startsWith('/api/'))return await api(q,r,u);
     if(q.method!='GET'&&q.method!='HEAD'){r.writeHead(405);return r.end()}
     const v=WEG[u.pathname.toLowerCase().replace(/\/$/,'')];if(v){r.writeHead(302,{location:'/?v='+v,'cache-control':'no-store'});return r.end()}
-    const f=path.join(PUB,u.pathname=='/'?'index.html':path.normalize(decodeURIComponent(u.pathname)));
+    const f=path.join(PUB,u.pathname=='/'?'index.html':/^\/(apple-touch-icon(-precomposed)?\.png|favicon\.ico)$/.test(u.pathname)?'icon-180.png':path.normalize(decodeURIComponent(u.pathname)));
     if(!f.startsWith(PUB+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return r.end('Nicht gefunden')}
     const e=path.extname(f);if(u.pathname.startsWith('/store/'))r.setHeader('access-control-allow-origin','*');r.writeHead(200,{'content-type':TYPES[e]||'application/octet-stream','cache-control':e=='.woff2'||e=='.png'?'public, max-age=604800':'no-cache'});q.method=='HEAD'?r.end():fs.createReadStream(f).pipe(r)}
   catch(e){if(!r.headersSent)json(r,typeof e=='number'?e:e instanceof URIError?400:500,{});if(typeof e!='number')console.error(e)}
